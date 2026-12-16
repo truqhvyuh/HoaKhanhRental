@@ -21,6 +21,7 @@ const paths: Record<string, React.ReactNode> = {
   heart: (<path d="M12 20.5C7 16.5 3.5 13.2 3.5 9.3A4.6 4.6 0 0 1 12 6a4.6 4.6 0 0 1 8.5 3.3c0 3.9-3.5 7.2-8.5 11.2Z"/>),
   bell: (<><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.2 5.5 2 6.5H4c.8-1 2-2.5 2-6.5Z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></>),
   mail: (<><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 7 8.5 6 8.5-6"/></>),
+  receipt: (<><path d="M6 3h12v18l-2-1.5L14 21l-2-1.5L10 21l-2-1.5L6 21z"/><path d="M9 8h6M9 12h6M9 16h4"/></>),
   clock: (<><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></>),
 }
 function Icon({ name, filled = false }: { name: string; filled?: boolean }) {

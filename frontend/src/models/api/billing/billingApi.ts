@@ -1,0 +1,158 @@
+// API hoa don FR-28..FR-37 cua Nguyen Huu Truong, tien to /api/v1/billing.
+
+export interface TenancySummary {
+  tenancyId: number; contractId: number; roomId: number
+  roomTitle: string; roomAddress: string
+  tenantName: string; tenantEmail: string; landlordName: string
+  monthlyRent: number; depositAmount: number
+  contractStartDate: string; contractEndDate: string | null
+  contractStatus: string; moveInDate: string; moveOutDate: string | null
+  tenancyStatus: string; waterMode: string; occupantCount: number
+  initialElectricReading: number; initialWaterReading: number
+  manager: boolean
+}
+export interface MeterReading {
+  id: number; tenancyId: number; period: string
+  electricStart: number; electricEnd: number; electricUsage: number
+  waterStart: number | null; waterEnd: number | null; waterUsage: number | null
+  electricPhotoUrl: string | null; waterPhotoUrl: string | null
+  status: string; locked: boolean; tenantFeedback: string | null
+  tenantRespondedAt: string | null; lockedAt: string | null
+  lockedInvoiceId: number | null
+}
+export interface InvoiceItem {
+  id: number; description: string; quantity: number
+  unitPrice: number; amount: number
+}
+export interface Invoice {
+  id: number; tenancyId: number; type: string; period: string | null
+  originalInvoiceId: number | null; dueDate: string | null
+  totalAmount: number; paidAmount: number; outstanding: number
+  overdue: boolean; status: string; note: string | null
+  issuedAt: string | null; items: InvoiceItem[]
+}
+export interface Payment {
+  id: number; invoiceId: number; type: string; amount: number
+  appliedAmount: number; overpaidAmount: number; paidAt: string
+  referenceNo: string | null; note: string | null; status: string
+}
+export interface DebtSummary {
+  tenancyId: number; totalBilled: number; totalPaid: number
+  totalOutstanding: number; overdueOutstanding: number
+  creditBalance: number; openInvoices: Invoice[]
+}
+export interface InvoiceDispute {
+  id: number; invoiceId: number; content: string
+  evidenceUrl: string | null; status: string
+  resolutionNote: string | null; adjustmentInvoiceId: number | null
+  createdAt: string; resolvedAt: string | null
+}
+export interface DepositTx {
+  id: number; type: string; effect: string; amount: number
+  invoiceId: number | null; paymentId: number | null
+  referenceNo: string | null; note: string | null; status: string
+  createdAt: string
+}
+export interface DepositLedger {
+  contractId: number; agreedDeposit: number; totalReceived: number
+  balance: number; transactions: DepositTx[]
+}
+export interface Settlement {
+  id: number; tenancyId: number; settlementInvoiceId: number
+  moveOutDate: string; totalDue: number; depositBalanceBefore: number
+  offsetAmount: number; result: string; refundAmount: number
+  collectAmount: number; refundRecorded: boolean; status: string
+  depositBalanceNow: number; creditBalance: number
+  completedAt: string | null
+}
+
+async function request<T>(
+  path: string, token: string,
+  method: 'GET' | 'POST' | 'PUT' = 'GET', body?: unknown,
+): Promise<T> {
+  const response = await fetch(path, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+    },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
+  })
+  if (!response.ok) {
+    let message = `Lỗi HTTP ${response.status}`
+    try {
+      const data = (await response.json()) as {
+        message?: string; detail?: string; error?: string
+      }
+      message = data.message || data.detail || data.error || message
+    } catch { /* giu thong bao mac dinh */ }
+    if (response.status === 401) message = 'Phiên đăng nhập hết hạn hoặc tài khoản đã bị khóa.'
+    if (response.status === 403) message = 'Tài khoản không có quyền thực hiện thao tác này.'
+    if (response.status === 404) message = 'Không tìm thấy lượt thuê hoặc hóa đơn, hoặc tài khoản không có quyền xem.'
+    throw new Error(message)
+  }
+  return response.json() as Promise<T>
+}
+
+const base = '/api/v1/billing'
+
+export const billingApi = {
+  tenancies: (token: string) =>
+    request<TenancySummary[]>(`${base}/tenancies`, token),
+  readings: (token: string, tenancyId: number) =>
+    request<MeterReading[]>(`${base}/tenancies/${tenancyId}/meter-readings`, token),
+  createReading: (token: string, tenancyId: number, body: unknown) =>
+    request<MeterReading>(`${base}/tenancies/${tenancyId}/meter-readings`, token, 'POST', body),
+  updateReading: (token: string, id: number, body: unknown) =>
+    request<MeterReading>(`${base}/meter-readings/${id}`, token, 'PUT', body),
+  confirmReading: (token: string, id: number) =>
+    request<MeterReading>(`${base}/meter-readings/${id}/confirm`, token, 'POST', {}),
+  disputeReading: (token: string, id: number, feedback: string) =>
+    request<MeterReading>(`${base}/meter-readings/${id}/dispute`, token, 'POST', { feedback }),
+
+  invoices: (token: string, tenancyId: number) =>
+    request<Invoice[]>(`${base}/tenancies/${tenancyId}/invoices`, token),
+  createMonthlyInvoice: (token: string, tenancyId: number, period: string) =>
+    request<Invoice>(`${base}/tenancies/${tenancyId}/invoices/monthly`, token, 'POST', { period }),
+  issueInvoice: (token: string, id: number) =>
+    request<Invoice>(`${base}/invoices/${id}/issue`, token, 'POST', {}),
+  cancelInvoice: (token: string, id: number) =>
+    request<Invoice>(`${base}/invoices/${id}/cancel`, token, 'POST', {}),
+
+  debt: (token: string, tenancyId: number) =>
+    request<DebtSummary>(`${base}/tenancies/${tenancyId}/debt`, token),
+  payments: (token: string, invoiceId: number) =>
+    request<Payment[]>(`${base}/invoices/${invoiceId}/payments`, token),
+  recordPayment: (token: string, invoiceId: number, body: unknown) =>
+    request<unknown>(`${base}/invoices/${invoiceId}/payments`, token, 'POST', body),
+  allocateCredit: (token: string, invoiceId: number, amount: number) =>
+    request<unknown>(`${base}/invoices/${invoiceId}/credit-allocations`, token, 'POST', { amount }),
+
+  disputes: (token: string, tenancyId: number) =>
+    request<InvoiceDispute[]>(`${base}/tenancies/${tenancyId}/disputes`, token),
+  raiseDispute: (token: string, invoiceId: number, content: string, evidenceUrl: string) =>
+    request<InvoiceDispute>(`${base}/invoices/${invoiceId}/disputes`, token, 'POST',
+      { content, evidenceUrl: evidenceUrl || null }),
+  resolveDispute: (token: string, id: number, body: unknown) =>
+    request<InvoiceDispute>(`${base}/disputes/${id}/resolve`, token, 'POST', body),
+
+  deposit: (token: string, contractId: number) =>
+    request<DepositLedger>(`${base}/contracts/${contractId}/deposit`, token),
+  recordDeposit: (token: string, contractId: number, body: unknown) =>
+    request<DepositTx>(`${base}/contracts/${contractId}/deposit/transactions`, token, 'POST', body),
+
+  settlement: async (token: string, tenancyId: number): Promise<Settlement | null> => {
+    try {
+      return await request<Settlement>(`${base}/tenancies/${tenancyId}/settlement`, token)
+    } catch (e) {
+      if (e instanceof Error && e.message.startsWith('Không tìm thấy')) return null
+      throw e
+    }
+  },
+  createSettlement: (token: string, tenancyId: number, body: unknown) =>
+    request<Settlement>(`${base}/tenancies/${tenancyId}/settlement`, token, 'POST', body),
+  refundSettlement: (token: string, tenancyId: number) =>
+    request<Settlement>(`${base}/tenancies/${tenancyId}/settlement/refund`, token, 'POST', {}),
+  completeSettlement: (token: string, tenancyId: number) =>
+    request<Settlement>(`${base}/tenancies/${tenancyId}/settlement/complete`, token, 'POST', {}),
+}

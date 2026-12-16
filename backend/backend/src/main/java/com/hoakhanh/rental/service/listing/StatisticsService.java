@@ -11,6 +11,10 @@ import com.hoakhanh.rental.model.repository.account.UserRepository;
 import com.hoakhanh.rental.model.repository.account.VerificationRequestRepository;
 import com.hoakhanh.rental.model.repository.listing.ListingReportRepository;
 import com.hoakhanh.rental.model.repository.room.RoomRepository;
+import com.hoakhanh.rental.model.entity.billing.ContractStatus;
+import com.hoakhanh.rental.model.entity.billing.Invoice;
+import com.hoakhanh.rental.model.repository.billing.ContractRepository;
+import com.hoakhanh.rental.model.repository.billing.InvoiceRepository;
 import com.hoakhanh.rental.service.account.CurrentUserService;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -21,6 +25,7 @@ import org.springframework.web.server.ResponseStatusException;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.ArrayList;
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -31,17 +36,27 @@ public class StatisticsService {
     private final VerificationRequestRepository verificationRepository;
     private final UserRepository userRepository;
     private final CurrentUserService currentUser;
+    private final ContractRepository contractRepository;
+    private final InvoiceRepository invoiceRepository;
 
     public StatisticsService(RoomRepository roomRepository,
                              ListingReportRepository reportRepository,
                              VerificationRequestRepository verificationRepository,
                              UserRepository userRepository,
-                             CurrentUserService currentUser) {
+                             CurrentUserService currentUser,
+                             ContractRepository contractRepository,
+                             InvoiceRepository invoiceRepository) {
         this.roomRepository = roomRepository;
         this.reportRepository = reportRepository;
         this.verificationRepository = verificationRepository;
         this.userRepository = userRepository;
         this.currentUser = currentUser;
+        this.contractRepository = contractRepository;
+        this.invoiceRepository = invoiceRepository;
+    }
+
+    private boolean inScope(User user, Long landlordId) {
+        return user.getRole() == Role.ADMIN || landlordId.equals(user.getId());
     }
 
     private List<Room> scopedRooms(User user) {
@@ -78,9 +93,15 @@ public class StatisticsService {
         double occupancy = rooms.isEmpty() ? 0
                 : BigDecimal.valueOf(rented * 100.0 / rooms.size())
                     .setScale(1, RoundingMode.HALF_UP).doubleValue();
-        BigDecimal expectedRent = rooms.stream()
-                .filter(r -> r.getOccupancyStatus() == OccupancyStatus.RENTED)
-                .map(Room::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal contractRent = contractRepository.findAll().stream()
+                .filter(c -> c.getStatus() == ContractStatus.ACTIVE)
+                .filter(c -> inScope(user, c.getRoom().getLandlord().getId()))
+                .map(c -> c.getMonthlyRent())
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal expectedRent = contractRent.signum() > 0 ? contractRent
+                : rooms.stream()
+                    .filter(r -> r.getOccupancyStatus() == OccupancyStatus.RENTED)
+                    .map(Room::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal availableRent = rooms.stream()
                 .filter(r -> r.getOccupancyStatus() == OccupancyStatus.AVAILABLE
                         && r.getModerationStatus() == ModerationStatus.APPROVED)
@@ -88,9 +109,10 @@ public class StatisticsService {
         return new StatisticsDtos.Statistics(scope(user), rooms.size(),
                 available, rented, pending, draft, hidden, occupancy,
                 expectedRent, availableRent,
-                "Khoản thu dự kiến tính theo giá thuê tháng của phòng đang có người thuê. "
-                        + "Hệ thống chưa có dữ liệu hóa đơn và thanh toán nên đây không phải "
-                        + "số tiền đã thu thực tế, và không gồm tiền cọc hay chi phí khác.");
+                "Khoản thu dự kiến tính theo tiền thuê tháng trong hợp đồng đang "
+                        + "hoạt động; nếu chưa có hợp đồng thì tính theo giá phòng đang "
+                        + "có người thuê. Đây là khoản dự kiến mỗi tháng, không phải số "
+                        + "tiền đã thu thực tế và không gồm điện nước, tiền cọc hay chi phí khác.");
     }
 
     @Transactional(readOnly = true)
@@ -152,12 +174,31 @@ public class StatisticsService {
                           : "Hồ sơ chủ trọ của bạn chưa được xác minh",
                     "Xác minh hồ sơ để được đăng tin công khai", null));
         }
+        List<Invoice> openInvoices = invoiceRepository.findAll().stream()
+                .filter(Invoice::isOpen)
+                .filter(i -> inScope(user,
+                        i.getTenancy().getRoom().getLandlord().getId()))
+                .toList();
+        BigDecimal debt = openInvoices.stream().map(Invoice::outstanding)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        long overdue = openInvoices.stream()
+                .filter(i -> i.getDueDate() != null
+                        && i.getDueDate().isBefore(LocalDate.now()))
+                .count();
+        if (!openInvoices.isEmpty()) {
+            reminders.add(0, new StatisticsDtos.ReminderItem("OPEN_INVOICES",
+                    "Có " + openInvoices.size() + " hóa đơn chưa thanh toán đủ",
+                    "Tổng công nợ " + debt.toPlainString() + " đồng"
+                            + (overdue > 0 ? ", trong đó " + overdue + " hóa đơn đã quá hạn" : "")
+                            + ". Vào mục Hóa đơn và thanh toán để xử lý.",
+                    null));
+        }
         return new StatisticsDtos.Operations(scope(user), pendingListings,
                 pendingReports, unverified, hidden, rented,
-                BigDecimal.ZERO,
-                "Chưa có dữ liệu hóa đơn trong hệ thống nên chưa tính được công nợ "
-                        + "và khoản quá hạn thực tế. Danh sách nhắc việc bên dưới tổng hợp "
-                        + "từ tin đăng, báo cáo và hồ sơ xác minh hiện có.",
+                debt,
+                "Công nợ tính từ các hóa đơn đã chốt chưa thanh toán đủ trong "
+                        + "phạm vi quyền của tài khoản. Hóa đơn nháp và hóa đơn đã hủy "
+                        + "không tính vào công nợ.",
                 reminders);
     }
 }

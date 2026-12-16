@@ -84,6 +84,46 @@ function RoomDetailPage() {
                 <h2>Địa chỉ</h2>
                 <p className="address"><Icon name="pin" /> {room.address}</p>
               </section>
+              <section className="detail-section report-section">
+                <h2>Báo cáo tin đăng</h2>
+                {reportCtl.error && (
+                  <div className="alert error" role="alert">{reportCtl.error}</div>
+                )}
+                {reportCtl.notice && (
+                  <div className="alert success" role="status">{reportCtl.notice}</div>
+                )}
+                {reportCtl.user ? (
+                  <form onSubmit={(e) => {
+                    e.preventDefault()
+                    void reportCtl.report(room.id, reportReason, reportDetail)
+                  }}>
+                    <div className="field">
+                      <label htmlFor="report-reason">Lý do báo cáo</label>
+                      <select id="report-reason" value={reportReason}
+                        onChange={(e) => setReportReason(e.target.value)}>
+                        <option>Thông tin không đúng</option>
+                        <option>Giá không đúng thực tế</option>
+                        <option>Ảnh không đúng phòng</option>
+                        <option>Tin giả hoặc lừa đảo</option>
+                        <option>Nội dung không phù hợp</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor="report-detail">Chi tiết</label>
+                      <textarea id="report-detail" value={reportDetail}
+                        placeholder="Mô tả ngắn vấn đề của tin đăng"
+                        onChange={(e) => setReportDetail(e.target.value)} />
+                    </div>
+                    <button type="submit" className="btn danger block">
+                      Gửi báo cáo
+                    </button>
+                  </form>
+                ) : (
+                  <p className="tiny muted">
+                    <Link to="/login">Đăng nhập</Link> để báo cáo tin đăng vi phạm.
+                  </p>
+                )}
+              </section>
             </div>
             <aside className="surface price-box">
               <h3>Giá thuê mỗi tháng</h3>
@@ -134,46 +174,6 @@ function RoomDetailPage() {
               <Link to="/" className="btn secondary block">
                 Xem các phòng khác <Icon name="arrow" />
               </Link>
-              <div className="report-box">
-                <h3>Báo cáo tin đăng</h3>
-                {reportCtl.error && (
-                  <div className="alert error" role="alert">{reportCtl.error}</div>
-                )}
-                {reportCtl.notice && (
-                  <div className="alert success" role="status">{reportCtl.notice}</div>
-                )}
-                {reportCtl.user ? (
-                  <form onSubmit={(e) => {
-                    e.preventDefault()
-                    void reportCtl.report(room.id, reportReason, reportDetail)
-                  }}>
-                    <div className="field">
-                      <label htmlFor="report-reason">Lý do báo cáo</label>
-                      <select id="report-reason" value={reportReason}
-                        onChange={(e) => setReportReason(e.target.value)}>
-                        <option>Thông tin không đúng</option>
-                        <option>Giá không đúng thực tế</option>
-                        <option>Ảnh không đúng phòng</option>
-                        <option>Tin giả hoặc lừa đảo</option>
-                        <option>Nội dung không phù hợp</option>
-                      </select>
-                    </div>
-                    <div className="field">
-                      <label htmlFor="report-detail">Chi tiết</label>
-                      <textarea id="report-detail" value={reportDetail}
-                        placeholder="Mô tả ngắn vấn đề của tin đăng"
-                        onChange={(e) => setReportDetail(e.target.value)} />
-                    </div>
-                    <button type="submit" className="btn danger block">
-                      Gửi báo cáo
-                    </button>
-                  </form>
-                ) : (
-                  <p className="tiny muted">
-                    <Link to="/login">Đăng nhập</Link> để báo cáo tin đăng vi phạm.
-                  </p>
-                )}
-              </div>
             </aside>
           </div>
         </>

@@ -38,6 +38,9 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/landlord/contact-requests" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="mail" /> Yêu cầu tới phòng
             </NavLink>
+            <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="receipt" /> Hóa đơn và thanh toán
+            </NavLink>
           </>
         )}
         {isAdmin && (
@@ -60,7 +63,15 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/statistics" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="area" /> Thống kê và nhắc việc
             </NavLink>
+            <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="receipt" /> Hóa đơn và thanh toán
+            </NavLink>
           </>
+        )}
+        {!isLandlord && !isAdmin && (
+          <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+            <Icon name="receipt" /> Hóa đơn của tôi
+          </NavLink>
         )}
         <NavLink to="/favorites" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
           <Icon name="heart" /> Phòng đã lưu

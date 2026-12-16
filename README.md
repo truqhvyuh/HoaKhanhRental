@@ -173,15 +173,14 @@ Quy tắc đã áp dụng:
 - Mỗi tài khoản chỉ báo cáo một lần cho mỗi tin. Đủ 3 tài khoản khác nhau
   báo cáo thì tin tự ẩn chờ admin xử lý và ghi kết quả.
 
-Giới hạn dữ liệu của FR-38 và FR-39: hợp đồng, hóa đơn và thanh toán thuộc
-phần việc của thành viên khác và chưa có trong hệ thống. Vì vậy khoản thu
-ở FR-38 là khoản thu dự kiến tính theo giá thuê tháng của phòng đang có
-người thuê, không phải tiền đã thu thực tế và không gồm tiền cọc hay chi
-phí khác. Công nợ và quá hạn ở FR-39 hiện ghi nhận 0 đồng kèm ghi chú
-chưa có dữ liệu hóa đơn; danh sách nhắc việc tổng hợp từ tin chờ duyệt,
-tin nháp, tin đang ẩn, báo cáo chưa xử lý và hồ sơ chủ trọ chưa xác minh.
-Khi module hóa đơn hoàn thành, hai báo cáo này cần nối sang dữ liệu hóa
-đơn thật.
+Căn cứ dữ liệu của FR-38 và FR-39: khoản thu dự kiến ở FR-38 tính theo
+tiền thuê tháng trong hợp đồng đang hoạt động, nếu chưa có hợp đồng thì
+tính theo giá phòng đang có người thuê; đây không phải tiền đã thu thực
+tế và không gồm điện nước, tiền cọc hay chi phí khác. Công nợ ở FR-39
+tính từ các hóa đơn đã chốt chưa thanh toán đủ trong phạm vi quyền của
+tài khoản, hóa đơn nháp và hóa đơn đã hủy không tính. Danh sách nhắc
+việc còn tổng hợp hóa đơn chưa thanh toán đủ, tin chờ duyệt, tin nháp,
+tin đang ẩn, báo cáo chưa xử lý và hồ sơ chủ trọ chưa xác minh.
 
 Dữ liệu mẫu đi kèm: chủ trọ demo đã xác minh hồ sơ, danh mục 8 tiện nghi
 đã gán cho phòng mẫu, một khu trọ demo có dịch vụ điện, nước, wifi, vệ
@@ -208,7 +207,7 @@ trọ phản hồi (báo người gửi), có báo cáo tin mới (báo quản t
 Cách chạy giữ nguyên như mục Cách chạy trên máy cá nhân ở trên: tạo
 database trống, chạy backend bằng Maven kèm DB_PASSWORD và JWT_SECRET
 dạng base64, rồi chạy frontend bằng npm run dev. Backend tự áp dụng
-migration V1 đến V8 khi khởi động. Nếu database cũ báo lỗi checksum migration,
+migration V1 đến V9 khi khởi động. Nếu database cũ báo lỗi checksum migration,
 xóa database mẫu và tạo lại trống cùng tên rồi chạy lại backend.
 
 
@@ -223,6 +222,42 @@ tài liệu hướng dẫn ở docs/HUONG_DAN_FR28_FR37.md.
 
 Thứ tự migration: V1 đến V3 nền tảng, V4 và V5 hóa đơn, V6 tài khoản
 demo và ảnh phòng mẫu, V7 tám module của Toàn, V8 yêu thích phòng, liên
-hệ chủ trọ và thông báo. Bảng giá dịch vụ theo khu trọ của FR-08 tên là
-area_service_prices để không trùng bảng service_prices của phần hóa
-đơn. Chạy trên database trống, backend tự áp dụng đủ V1 đến V8.
+hệ chủ trọ và thông báo, V9 dữ liệu demo cho giao diện hóa đơn. Bảng giá
+dịch vụ theo khu trọ của FR-08 tên là area_service_prices để không trùng
+bảng service_prices của phần hóa đơn. Chạy trên database trống, backend
+tự áp dụng đủ V1 đến V9. Nếu database cũ báo lỗi checksum migration, xóa
+database mẫu, tạo lại trống cùng tên rồi chạy lại backend.
+
+## Giao diện hóa đơn FR-28 đến FR-37
+
+Backend hóa đơn của Nguyễn Hữu Trường đã có giao diện Warm Minimalism
+tại đường dẫn `/billing`. Chủ trọ và quản trị viên vào mục Hóa đơn và
+thanh toán trên menu bên trái; sinh viên vào mục Hóa đơn của tôi.
+
+| Module | Chức năng trên giao diện |
+|---|---|
+| FR-28 | Chủ trọ hoặc quản trị viên ghi chỉ số điện nước theo kỳ |
+| FR-29 | Người thuê xác nhận hoặc phản hồi chỉ số; chủ trọ sửa chỉ số chưa khóa |
+| FR-30 | Xem lịch sử chỉ số và trạng thái đã khóa theo hóa đơn |
+| FR-33 | Lập hóa đơn tháng dạng nháp, chốt hoặc hủy hóa đơn nháp |
+| FR-34 | Ghi nhận thanh toán, dùng số dư nộp thừa, xem công nợ và lịch sử thu |
+| FR-35 | Người thuê phản ánh hóa đơn; chủ trọ chấp nhận kèm điều chỉnh hoặc không chấp nhận |
+| FR-36 | Xem sổ tiền cọc, thu cọc, đối trừ cọc vào hóa đơn, điều chỉnh tăng cọc |
+| FR-37 | Lập quyết toán trả phòng, ghi nhận hoàn cọc và hoàn tất thanh lý |
+
+Dữ liệu demo V9 tạo sẵn một phòng đang thuê của chủ trọ demo, hợp đồng
+và lượt thuê cho sinh viên demo, đơn giá điện, nước, phí rác và một lần
+thu cọc 3.000.000 đồng. Đăng nhập `chutro@demo.local` để ghi chỉ số kỳ
+mới, lập và chốt hóa đơn, ghi nhận thanh toán. Đăng nhập
+`sinhvien@demo.local` để xác nhận chỉ số, xem hóa đơn và công nợ, gửi
+phản ánh. Mật khẩu chung vẫn là `Demo12345678`. Xóa tài khoản và dữ liệu
+demo trước khi triển khai thật hoặc nộp bài.
+
+Giới hạn: hệ thống chưa có giao diện tạo hợp đồng và lượt thuê vì phần
+đó thuộc module của thành viên khác, nên giao diện hóa đơn chỉ làm việc
+với lượt thuê đã có trong cơ sở dữ liệu. Ảnh đồng hồ và chứng từ hiện
+nhận đường dẫn chuỗi ở API, giao diện chưa có nút tải file cho phần này.
+API bổ sung duy nhất ngoài backend của Trường là
+`GET /api/v1/billing/tenancies` trong `BillingOverviewController.java`,
+dùng để liệt kê lượt thuê mà tài khoản được xem; không sửa các file
+backend hóa đơn sẵn có của Trường.

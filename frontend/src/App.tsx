@@ -25,6 +25,7 @@ import FavoritesPage from './views/pages/listing/FavoritesPage'
 import ContactRequestsPage from './views/pages/listing/ContactRequestsPage'
 import LandlordContactRequestsPage from './views/pages/listing/LandlordContactRequestsPage'
 import NotificationsPage from './views/pages/account/NotificationsPage'
+import BillingPage from './views/pages/billing/BillingPage'
 
 function App() {
   const location = useLocation()
@@ -112,6 +113,8 @@ function App() {
         <ProtectedRoute allowedRoles={['LANDLORD']}><LandlordContactRequestsPage /></ProtectedRoute>} />
       <Route path="/notifications" element={
         <ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
+      <Route path="/billing" element={
+        <ProtectedRoute><BillingPage /></ProtectedRoute>} />
 
       <Route
         path="/login"

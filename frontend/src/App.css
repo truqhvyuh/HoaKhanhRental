@@ -265,3 +265,20 @@ main.wrap{width:min(1520px,100%);max-width:1520px;margin-left:auto;margin-right:
 
 /* Phong da luu noi bat o dau danh sach trang chu */
 .room-card:has(.fav-btn.saved){border-color:#b9cdb2;box-shadow:0 16px 36px #35543d22}
+
+/* Bao cao tin dang nam duoi khoi thong tin, tach khoi the gia va lien he */
+.report-section form{display:grid;gap:14px;max-width:560px}
+
+/* Giao dien hoa don FR-28..FR-37 */
+.billing-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;align-items:end}
+.billing-form-actions{display:flex;gap:9px;flex-wrap:wrap;padding-bottom:1px}
+.billing-card{border:1px solid var(--line);border-radius:13px;padding:18px;background:#fffefa;display:grid;gap:10px}
+.billing-inline-form{display:flex;gap:12px;align-items:end;flex-wrap:wrap}
+.billing-inline-form .field{flex:1 1 210px}
+.billing-table{width:100%;border-collapse:collapse;text-align:left;min-width:560px}
+.billing-table th{color:#77816f;font-size:12px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;padding:10px;background:#f5f3ed}
+.billing-table td{padding:11px 10px;border-bottom:1px solid var(--line);font-size:13px}
+.billing-table tr:last-child td{border-bottom:0}
+@media(max-width:600px){.billing-card{padding:15px}.billing-inline-form{display:grid}.billing-inline-form .btn{width:100%}}
+@media(max-width:700px){.work-panel .fact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.work-panel .fact-grid>div{min-width:0}.billing-table{min-width:520px}}
+@media(max-width:420px){.work-panel .fact-grid{grid-template-columns:minmax(0,1fr)}}
