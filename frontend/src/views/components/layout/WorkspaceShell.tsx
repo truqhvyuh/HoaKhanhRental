@@ -44,6 +44,9 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="clock" /> Giữ phòng và đặt cọc
             </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
+            </NavLink>
           </>
         )}
         {isAdmin && (
@@ -72,6 +75,9 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="clock" /> Giữ phòng và đặt cọc
             </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
+            </NavLink>
           </>
         )}
         {!isLandlord && !isAdmin && (
@@ -81,6 +87,9 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             </NavLink>
             <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
             </NavLink>
           </>
         )}
