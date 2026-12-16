@@ -79,6 +79,22 @@ public class ContractService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Ngày kết thúc hợp đồng phải sau ngày bắt đầu");
         }
+        LocalDate moveInDate = request.moveInDate() != null
+                ? request.moveInDate()
+                : reservation.getPreferredMoveIn() == null
+                ? request.startDate()
+                : reservation.getPreferredMoveIn();
+        if (moveInDate.isBefore(request.startDate())
+                || moveInDate.isAfter(request.endDate())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Ngày vào ở phải nằm trong thời hạn hợp đồng");
+        }
+        int occupantCount = request.occupantCount() == null
+                ? 1 : request.occupantCount();
+        if (occupantCount > reservation.getRoom().getMaxOccupants()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Số người ở vượt quá sức chứa của phòng");
+        }
         if (tenancies.existsByRoom_IdAndStatus(
                 reservation.getRoom().getId(), TenancyStatus.ACTIVE)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
@@ -100,12 +116,18 @@ public class ContractService {
         tenancy.setContract(saved);
         tenancy.setRoom(reservation.getRoom());
         tenancy.setTenant(reservation.getTenant());
-        tenancy.setMoveInDate(
-                reservation.getPreferredMoveIn() == null
-                        ? request.startDate()
-                        : reservation.getPreferredMoveIn());
-        tenancy.setWaterMode(WaterMode.METERED);
-        tenancy.setOccupantCount(1);
+        tenancy.setMoveInDate(moveInDate);
+        tenancy.setWaterMode(request.waterMode() == null
+                ? WaterMode.METERED : request.waterMode());
+        tenancy.setOccupantCount(occupantCount);
+        tenancy.setInitialElectricReading(
+                request.initialElectricReading() == null
+                        ? java.math.BigDecimal.ZERO
+                        : request.initialElectricReading());
+        tenancy.setInitialWaterReading(
+                request.initialWaterReading() == null
+                        ? java.math.BigDecimal.ZERO
+                        : request.initialWaterReading());
         tenancy.setStatus(TenancyStatus.ACTIVE);
         tenancies.save(tenancy);
 

@@ -33,16 +33,21 @@ function ReservationsPage() {
   const c = useReservationsPage()
   const [contractForms, setContractForms] = useState<Record<number, {
     monthlyRent: string; depositAmount: string; startDate: string; endDate: string
+    moveInDate: string; waterMode: string; occupantCount: string
+    initialElectricReading: string; initialWaterReading: string
   }>>({})
 
   const contractForm = (item: Reservation) =>
     contractForms[item.id] ?? {
       monthlyRent: '', depositAmount: String(item.depositAmount),
       startDate: item.preferredMoveIn ?? '', endDate: '',
+      moveInDate: item.preferredMoveIn ?? '', waterMode: 'METERED',
+      occupantCount: '1', initialElectricReading: '0',
+      initialWaterReading: '0',
     }
   const setContractForm = (
     item: Reservation,
-    field: 'monthlyRent' | 'depositAmount' | 'startDate' | 'endDate',
+    field: keyof ReturnType<typeof contractForm>,
     value: string,
   ) => setContractForms((current) => ({
     ...current,
@@ -140,6 +145,11 @@ function ReservationsPage() {
                           depositAmount: Number(form.depositAmount),
                           startDate: form.startDate,
                           endDate: form.endDate,
+                          moveInDate: form.moveInDate,
+                          waterMode: form.waterMode,
+                          occupantCount: Number(form.occupantCount),
+                          initialElectricReading: Number(form.initialElectricReading),
+                          initialWaterReading: Number(form.initialWaterReading),
                         }))
                   }}>
                     <div className="field">
@@ -165,6 +175,43 @@ function ReservationsPage() {
                       <input id={`end-${item.id}`} type="date" required
                         value={contractForm(item).endDate}
                         onChange={(e) => setContractForm(item, 'endDate', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`move-in-${item.id}`}>Ngày bàn giao/vào ở</label>
+                      <input id={`move-in-${item.id}`} type="date" required
+                        value={contractForm(item).moveInDate}
+                        onChange={(e) => setContractForm(item, 'moveInDate', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`occupants-${item.id}`}>Số người ở</label>
+                      <input id={`occupants-${item.id}`} type="number" min="1" required
+                        value={contractForm(item).occupantCount}
+                        onChange={(e) => setContractForm(item, 'occupantCount', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`water-mode-${item.id}`}>Cách tính nước</label>
+                      <select id={`water-mode-${item.id}`}
+                        value={contractForm(item).waterMode}
+                        onChange={(e) => setContractForm(item, 'waterMode', e.target.value)}>
+                        <option value="METERED">Theo chỉ số đồng hồ</option>
+                        <option value="PER_PERSON">Khoán theo người</option>
+                      </select>
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`electric-start-${item.id}`}>Chỉ số điện ban đầu</label>
+                      <input id={`electric-start-${item.id}`} type="number" min="0"
+                        step="0.01" required
+                        value={contractForm(item).initialElectricReading}
+                        onChange={(e) => setContractForm(
+                          item, 'initialElectricReading', e.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor={`water-start-${item.id}`}>Chỉ số nước ban đầu</label>
+                      <input id={`water-start-${item.id}`} type="number" min="0"
+                        step="0.01" required
+                        value={contractForm(item).initialWaterReading}
+                        onChange={(e) => setContractForm(
+                          item, 'initialWaterReading', e.target.value)} />
                     </div>
                     <div className="billing-form-actions">
                       <button type="submit" className="btn" disabled={c.busy}>

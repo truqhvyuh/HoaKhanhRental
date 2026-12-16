@@ -9,6 +9,8 @@ export interface TenancySummary {
   contractStatus: string; moveInDate: string; moveOutDate: string | null
   tenancyStatus: string; waterMode: string; occupantCount: number
   initialElectricReading: number; initialWaterReading: number
+  handoverStatus: string; handoverReadyAt: string | null
+  handoverConfirmedAt: string | null; handoverNote: string | null
   manager: boolean
 }
 export interface MeterReading {
@@ -108,6 +110,7 @@ async function request<T>(
     if (response.status === 404) message = 'Không tìm thấy lượt thuê hoặc hóa đơn, hoặc tài khoản không có quyền xem.'
     throw new Error(message)
   }
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
@@ -146,6 +149,13 @@ export const billingApi = {
       token, 'PATCH', { endDate }),
   tenancies: (token: string) =>
     request<TenancySummary[]>(`${base}/tenancies`, token),
+  markHandoverReady: (token: string, tenancyId: number, note: string) =>
+    request<void>(`${base}/tenancies/${tenancyId}/handover/ready`,
+      token, 'PATCH', { note }),
+  confirmRoomReceipt: (
+    token: string, tenancyId: number, received: boolean, note: string,
+  ) => request<void>(`${base}/tenancies/${tenancyId}/handover/receipt`,
+    token, 'POST', { received, note }),
   readings: (token: string, tenancyId: number) =>
     request<MeterReading[]>(`${base}/tenancies/${tenancyId}/meter-readings`, token),
   createReading: (token: string, tenancyId: number, body: unknown) =>

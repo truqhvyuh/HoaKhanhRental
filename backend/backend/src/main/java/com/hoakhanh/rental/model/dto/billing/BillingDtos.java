@@ -3,6 +3,7 @@ package com.hoakhanh.rental.model.dto.billing;
 import com.hoakhanh.rental.model.entity.billing.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -59,7 +60,19 @@ public final class BillingDtos {
             @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal monthlyRent,
             @NotNull @DecimalMin(value = "0") BigDecimal depositAmount,
             @NotNull LocalDate startDate,
-            @NotNull LocalDate endDate
+            @NotNull LocalDate endDate,
+            LocalDate moveInDate,
+            WaterMode waterMode,
+            @Min(1) Integer occupantCount,
+            @DecimalMin("0") BigDecimal initialElectricReading,
+            @DecimalMin("0") BigDecimal initialWaterReading
+    ) {}
+
+    public record HandoverReadyRequest(String note) {}
+
+    public record ConfirmRoomReceiptRequest(
+            @NotNull Boolean received,
+            String note
     ) {}
 
     public record ExtendContractRequest(

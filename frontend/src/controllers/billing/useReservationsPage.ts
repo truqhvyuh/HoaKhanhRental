@@ -13,13 +13,39 @@ export function useReservationsPage() {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
 
+  const fetchReservations = useCallback(async () => {
+    if (!token) return []
+    return user?.role === 'LANDLORD'
+      ? billingApi.reservationsLandlord(token)
+      : billingApi.reservationsMine(token)
+  }, [token, user])
+
+  useEffect(() => {
+    let active = true
+    async function load() {
+      try {
+        const result = await fetchReservations()
+        if (active) {
+          setItems(result)
+          setError('')
+        }
+      } catch (e) {
+        if (active) {
+          setError(e instanceof Error
+            ? e.message
+            : 'Không thể tải yêu cầu giữ phòng.')
+        }
+      } finally {
+        if (active) setLoading(false)
+      }
+    }
+    void load()
+    return () => { active = false }
+  }, [fetchReservations])
+
   const reload = useCallback(async () => {
-    if (!token) return
-    setLoading(true)
     try {
-      const result = user?.role === 'LANDLORD'
-        ? await billingApi.reservationsLandlord(token)
-        : await billingApi.reservationsMine(token)
+      const result = await fetchReservations()
       setItems(result)
       setError('')
     } catch (e) {
@@ -27,9 +53,7 @@ export function useReservationsPage() {
     } finally {
       setLoading(false)
     }
-  }, [token, user?.role])
-
-  useEffect(() => { void reload() }, [reload])
+  }, [fetchReservations])
 
   async function act(message: string, action: () => Promise<unknown>) {
     setBusy(true)
