@@ -1,0 +1,50 @@
+# Render Blueprint for HoaKhanhRental.
+# One free Docker web service serves both React and Spring Boot.
+# The free PostgreSQL database expires 30 days after creation; see
+# HUONG-DAN-CLOUD.md before relying on it for the final report.
+
+services:
+  - type: web
+    name: hoakhanh-rental
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/hello
+    autoDeployTrigger: commit
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: cloud
+      - key: DB_HOST
+        fromDatabase:
+          name: hoakhanh-rental-db
+          property: host
+      - key: DB_PORT
+        fromDatabase:
+          name: hoakhanh-rental-db
+          property: port
+      - key: DB_NAME
+        fromDatabase:
+          name: hoakhanh-rental-db
+          property: database
+      - key: DB_USER
+        fromDatabase:
+          name: hoakhanh-rental-db
+          property: user
+      - key: DB_PASSWORD
+        fromDatabase:
+          name: hoakhanh-rental-db
+          property: password
+      - key: JWT_SECRET
+        generateValue: true
+      - key: APP_UPLOAD_DIR
+        value: /app/uploads/rooms
+
+databases:
+  - name: hoakhanh-rental-db
+    plan: free
+    region: singapore
+    databaseName: hoakhanh_rental
+    user: hoakhanh_rental
