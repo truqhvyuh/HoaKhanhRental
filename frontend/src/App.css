@@ -282,3 +282,30 @@ main.wrap{width:min(1520px,100%);max-width:1520px;margin-left:auto;margin-right:
 @media(max-width:600px){.billing-card{padding:15px}.billing-inline-form{display:grid}.billing-inline-form .btn{width:100%}}
 @media(max-width:700px){.work-panel .fact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.work-panel .fact-grid>div{min-width:0}.billing-table{min-width:520px}}
 @media(max-width:420px){.work-panel .fact-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Trang hoa don chia muc, hang tom tat tren cung */
+.billing-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:18px}
+.billing-summary>div{background:#f7f4ea;border:1px solid #e9e2d0;border-radius:14px;padding:14px 18px;min-width:0}
+.billing-summary span{display:block;color:#77816f;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.billing-summary strong{display:block;font-size:22px;font-weight:800;color:#1e3527;margin-top:3px}
+.billing-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.billing-tab{border:1px solid #d8d0ba;background:#fffefa;color:#43503f;border-radius:999px;
+  padding:10px 18px;font-size:14px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:8px;
+  transition:background .2s,color .2s,border-color .2s}
+.billing-tab:hover{border-color:#9db894}
+.billing-tab.active{background:#2f5d3a;border-color:#2f5d3a;color:#fff;font-weight:800;
+  box-shadow:0 8px 20px #35543d33}
+.billing-tab-badge{background:#b4552d;color:#fff;border-radius:999px;min-width:22px;height:22px;
+  display:inline-grid;place-items:center;font-size:12px;font-weight:800;padding:0 6px}
+.billing-tab.active .billing-tab-badge{background:#fff;color:#b4552d}
+@media(max-width:760px){.billing-summary{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .billing-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .billing-tab{justify-content:center;padding:10px 8px;font-size:13px}}
+.billing-tenancy{padding:18px 22px}
+.billing-tenancy .fact-grid{grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin-top:14px}
+.billing-tenancy .fact-grid>div{padding:10px 13px;border-radius:11px;min-width:0}
+.billing-tenancy .fact-grid strong{font-size:14px}
+.billing-summary>div{padding:11px 16px}
+.billing-summary strong{font-size:19px}
+@media(max-width:1100px){.billing-tenancy .fact-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.billing-tenancy .fact-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -79,6 +79,7 @@ function BillingPage() {
   const [settleWater, setSettleWater] = useState('')
   const [deductionName, setDeductionName] = useState('')
   const [deductionAmount, setDeductionAmount] = useState('')
+  const [tab, setTab] = useState<string | null>(null)
 
   if (!c.token) return null
 
@@ -111,6 +112,33 @@ function BillingPage() {
         paidAt: null, referenceNo: null,
         note: payNote[invoice.id] || null,
       }))
+  }
+
+  const tabs = manager
+    ? [
+        { id: 'readings', label: 'Chỉ số điện nước' },
+        { id: 'invoices', label: 'Hóa đơn' },
+        { id: 'payments', label: 'Thanh toán và công nợ' },
+        { id: 'deposit', label: 'Cọc và quyết toán' },
+      ]
+    : [
+        { id: 'invoices', label: 'Hóa đơn của tôi' },
+        { id: 'readings', label: 'Chỉ số điện nước' },
+        { id: 'deposit', label: 'Cọc và quyết toán' },
+      ]
+  const activeTab = tab && tabs.some((t) => t.id === tab)
+    ? tab : tabs[0].id
+  const pendingReadings = c.readings.filter((r) =>
+    manager ? r.status === 'DISPUTED' : r.status === 'DRAFT').length
+  const openInvoices = c.invoices.filter((i) =>
+    ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)).length
+  const draftInvoices = c.invoices.filter((i) => i.status === 'DRAFT').length
+  const openDisputes = c.disputes.filter((d) => d.status === 'OPEN').length
+  const tabBadge: Record<string, number> = {
+    readings: pendingReadings,
+    invoices: manager ? draftInvoices + openDisputes : openInvoices,
+    payments: openInvoices,
+    deposit: 0,
   }
 
   return (
@@ -164,20 +192,26 @@ function BillingPage() {
             <p className="tiny muted gutter">{c.selected.roomAddress} · {c.selected.tenantEmail}</p>
           </section>
 
-          {c.debt && (
-            <section className="surface work-panel gutter">
-              <h2 className="panel-heading">Công nợ của lượt thuê</h2>
-              <div className="fact-grid">
-                <div><span>Tổng đã lập hóa đơn</span><strong>{money(c.debt.totalBilled)}</strong></div>
-                <div><span>Tổng đã thanh toán</span><strong>{money(c.debt.totalPaid)}</strong></div>
-                <div><span>Còn phải trả</span><strong>{money(c.debt.totalOutstanding)}</strong></div>
-                <div><span>Quá hạn</span><strong>{money(c.debt.overdueOutstanding)}</strong></div>
-                <div><span>Số dư nộp thừa</span><strong>{money(c.debt.creditBalance)}</strong></div>
-                <div><span>Hóa đơn đang mở</span><strong>{c.debt.openInvoices.length}</strong></div>
-              </div>
-            </section>
-          )}
+          <section className="billing-summary" aria-label="Tóm tắt hóa đơn">
+            <div><span>Còn phải trả</span><strong>{money(c.debt?.totalOutstanding)}</strong></div>
+            <div><span>Hóa đơn chưa trả đủ</span><strong>{openInvoices}</strong></div>
+            <div><span>{manager ? 'Chỉ số bị phản hồi' : 'Chỉ số chờ xác nhận'}</span><strong>{pendingReadings}</strong></div>
+            <div><span>Quá hạn</span><strong>{money(c.debt?.overdueOutstanding)}</strong></div>
+          </section>
 
+          <nav className="billing-tabs" aria-label="Mục hóa đơn">
+            {tabs.map((t) => (
+              <button key={t.id} type="button"
+                className={activeTab === t.id ? 'billing-tab active' : 'billing-tab'}
+                aria-pressed={activeTab === t.id}
+                onClick={() => setTab(t.id)}>
+                {t.label}
+                {tabBadge[t.id] > 0 && <span className="billing-tab-badge">{tabBadge[t.id]}</span>}
+              </button>
+            ))}
+          </nav>
+
+          {activeTab === 'readings' && (
           <section className="surface work-panel gutter">
             <h2 className="panel-heading">Chỉ số điện nước</h2>
             {manager && c.selected.tenancyStatus === 'ACTIVE' && (
@@ -253,8 +287,12 @@ function BillingPage() {
             </div>
           </section>
 
+          )}
+
+          {activeTab === 'invoices' && (
+          <>
           <section className="surface work-panel gutter">
-            <h2 className="panel-heading">Hóa đơn</h2>
+            <h2 className="panel-heading">{manager ? 'Hóa đơn' : 'Hóa đơn của tôi'}</h2>
             {manager && c.selected.tenancyStatus === 'ACTIVE' && (
               <form className="billing-form" onSubmit={(e) => {
                 e.preventDefault()
@@ -323,41 +361,6 @@ function BillingPage() {
                       <button className="btn danger small" type="button" disabled={c.busy}
                         onClick={() => void c.act('Đã hủy hóa đơn nháp.',
                           () => billingApi.cancelInvoice(c.token!, invoice.id))}>Hủy hóa đơn nháp</button>
-                    </div>
-                  )}
-                  {manager && ['ISSUED', 'PARTIALLY_PAID'].includes(invoice.status) && (
-                    <div className="billing-inline-form gutter">
-                      <div className="field">
-                        <label htmlFor={`pay-amount-${invoice.id}`}>Số tiền thu</label>
-                        <input id={`pay-amount-${invoice.id}`} type="number" min="1"
-                          placeholder={String(invoice.outstanding)}
-                          value={payAmount[invoice.id] ?? ''}
-                          onChange={(e) => setPayAmount({ ...payAmount, [invoice.id]: e.target.value })} />
-                      </div>
-                      <div className="field">
-                        <label htmlFor={`pay-method-${invoice.id}`}>Cách thu</label>
-                        <select id={`pay-method-${invoice.id}`}
-                          value={payMethod[invoice.id] ?? 'CASH'}
-                          onChange={(e) => setPayMethod({ ...payMethod, [invoice.id]: e.target.value })}>
-                          <option value="CASH">Tiền mặt</option>
-                          <option value="BANK_TRANSFER">Chuyển khoản</option>
-                        </select>
-                      </div>
-                      <div className="field">
-                        <label htmlFor={`pay-note-${invoice.id}`}>Ghi chú</label>
-                        <input id={`pay-note-${invoice.id}`} value={payNote[invoice.id] ?? ''}
-                          onChange={(e) => setPayNote({ ...payNote, [invoice.id]: e.target.value })} />
-                      </div>
-                      <button className="btn small" type="button" disabled={c.busy}
-                        onClick={() => pay(invoice)}>Ghi nhận thanh toán</button>
-                      {c.debt && c.debt.creditBalance > 0 && (
-                        <button className="btn secondary small" type="button" disabled={c.busy}
-                          onClick={() => void c.act('Đã dùng số dư nộp thừa để trả hóa đơn.',
-                            () => billingApi.allocateCredit(c.token!, invoice.id,
-                              Math.min(c.debt!.creditBalance, invoice.outstanding)))}>
-                          Dùng số dư nộp thừa
-                        </button>
-                      )}
                     </div>
                   )}
                   {!manager && ['ISSUED', 'PARTIALLY_PAID', 'PAID'].includes(invoice.status) && (
@@ -429,6 +432,102 @@ function BillingPage() {
             </div>
           </section>
 
+          </>
+          )}
+
+          {manager && activeTab === 'payments' && (
+          <>
+          {c.debt && (
+            <section className="surface work-panel gutter">
+              <h2 className="panel-heading">Công nợ của lượt thuê</h2>
+              <div className="fact-grid">
+                <div><span>Tổng đã lập hóa đơn</span><strong>{money(c.debt.totalBilled)}</strong></div>
+                <div><span>Tổng đã thanh toán</span><strong>{money(c.debt.totalPaid)}</strong></div>
+                <div><span>Còn phải trả</span><strong>{money(c.debt.totalOutstanding)}</strong></div>
+                <div><span>Quá hạn</span><strong>{money(c.debt.overdueOutstanding)}</strong></div>
+                <div><span>Số dư nộp thừa</span><strong>{money(c.debt.creditBalance)}</strong></div>
+                <div><span>Hóa đơn đang mở</span><strong>{c.debt.openInvoices.length}</strong></div>
+              </div>
+            </section>
+          )}
+
+          <section className="surface work-panel gutter">
+            <h2 className="panel-heading">Ghi nhận thanh toán</h2>
+            {c.invoices.filter((i) => ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)).length === 0 && (
+              <p className="muted">Không có hóa đơn nào đang chờ thanh toán.</p>
+            )}
+            <div className="stack gutter">
+              {c.invoices.filter((i) => ['ISSUED', 'PARTIALLY_PAID'].includes(i.status)).map((invoice) => (
+                <article key={invoice.id} className="billing-card">
+                  <div className="row between">
+                    <strong>{invoiceType[invoice.type] ?? invoice.type} · {periodLabel(invoice.period)}</strong>
+                    <span className="row">
+                      {invoice.overdue && <span className="status rejected">Đã quá hạn</span>}
+                      <Status value={invoice.status} map={invoiceStatus} />
+                    </span>
+                  </div>
+                  <div className="fact-grid gutter">
+                    <div><span>Tổng hóa đơn</span><strong>{money(invoice.totalAmount)}</strong></div>
+                    <div><span>Đã thanh toán</span><strong>{money(invoice.paidAmount)}</strong></div>
+                    <div><span>Còn phải trả</span><strong>{money(invoice.outstanding)}</strong></div>
+                    <div><span>Hạn thanh toán</span><strong>{date(invoice.dueDate)}</strong></div>
+                  </div>
+                  {(c.payments[invoice.id] ?? []).length > 0 && (
+                    <div className="stack gutter">
+                      <strong>Lịch sử thanh toán</strong>
+                      {(c.payments[invoice.id] ?? []).map((p) => (
+                        <p key={p.id} className="tiny muted">
+                          {date(p.paidAt)} · {paymentType[p.type] ?? p.type} · {money(p.amount)}
+                          {p.overpaidAmount > 0 ? `, nộp thừa ${money(p.overpaidAmount)}` : ''}
+                          {p.note ? ` · ${p.note}` : ''}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                  {manager && ['ISSUED', 'PARTIALLY_PAID'].includes(invoice.status) && (
+                    <div className="billing-inline-form gutter">
+                      <div className="field">
+                        <label htmlFor={`pay-amount-${invoice.id}`}>Số tiền thu</label>
+                        <input id={`pay-amount-${invoice.id}`} type="number" min="1"
+                          placeholder={String(invoice.outstanding)}
+                          value={payAmount[invoice.id] ?? ''}
+                          onChange={(e) => setPayAmount({ ...payAmount, [invoice.id]: e.target.value })} />
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`pay-method-${invoice.id}`}>Cách thu</label>
+                        <select id={`pay-method-${invoice.id}`}
+                          value={payMethod[invoice.id] ?? 'CASH'}
+                          onChange={(e) => setPayMethod({ ...payMethod, [invoice.id]: e.target.value })}>
+                          <option value="CASH">Tiền mặt</option>
+                          <option value="BANK_TRANSFER">Chuyển khoản</option>
+                        </select>
+                      </div>
+                      <div className="field">
+                        <label htmlFor={`pay-note-${invoice.id}`}>Ghi chú</label>
+                        <input id={`pay-note-${invoice.id}`} value={payNote[invoice.id] ?? ''}
+                          onChange={(e) => setPayNote({ ...payNote, [invoice.id]: e.target.value })} />
+                      </div>
+                      <button className="btn small" type="button" disabled={c.busy}
+                        onClick={() => pay(invoice)}>Ghi nhận thanh toán</button>
+                      {c.debt && c.debt.creditBalance > 0 && (
+                        <button className="btn secondary small" type="button" disabled={c.busy}
+                          onClick={() => void c.act('Đã dùng số dư nộp thừa để trả hóa đơn.',
+                            () => billingApi.allocateCredit(c.token!, invoice.id,
+                              Math.min(c.debt!.creditBalance, invoice.outstanding)))}>
+                          Dùng số dư nộp thừa
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+          </>
+          )}
+
+          {activeTab === 'deposit' && (
+          <>
           {c.deposit && (
             <section className="surface work-panel gutter">
               <h2 className="panel-heading">Tiền cọc</h2>
@@ -589,6 +688,8 @@ function BillingPage() {
               </>
             )}
           </section>
+          </>
+          )}
         </>
       )}
     </WorkspaceShell>
