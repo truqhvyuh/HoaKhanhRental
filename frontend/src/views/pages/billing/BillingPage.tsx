@@ -79,6 +79,7 @@ function BillingPage() {
   const [settleWater, setSettleWater] = useState('')
   const [deductionName, setDeductionName] = useState('')
   const [deductionAmount, setDeductionAmount] = useState('')
+  const [extendEndDate, setExtendEndDate] = useState('')
   const [tab, setTab] = useState<string | null>(null)
 
   if (!c.token) return null
@@ -448,6 +449,33 @@ function BillingPage() {
                 <div><span>Số dư nộp thừa</span><strong>{money(c.debt.creditBalance)}</strong></div>
                 <div><span>Hóa đơn đang mở</span><strong>{c.debt.openInvoices.length}</strong></div>
               </div>
+            </section>
+          )}
+
+          {manager && c.selected.contractStatus === 'ACTIVE' && (
+            <section className="surface work-panel gutter">
+              <h2 className="panel-heading">Gia hạn hợp đồng</h2>
+              <form className="billing-form" onSubmit={(e) => {
+                e.preventDefault()
+                void c.act('Đã gia hạn hợp đồng thuê.',
+                  () => billingApi.extendContract(
+                    c.token!,
+                    c.selected!.contractId,
+                    extendEndDate,
+                  ))
+              }}>
+                <div className="field">
+                  <label htmlFor="extend-contract-end">Ngày kết thúc mới</label>
+                  <input id="extend-contract-end" type="date" required
+                    value={extendEndDate}
+                    onChange={(e) => setExtendEndDate(e.target.value)} />
+                </div>
+                <div className="billing-form-actions">
+                  <button type="submit" className="btn" disabled={c.busy}>
+                    Gia hạn hợp đồng
+                  </button>
+                </div>
+              </form>
             </section>
           )}
 

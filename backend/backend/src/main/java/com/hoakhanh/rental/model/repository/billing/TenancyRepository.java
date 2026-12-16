@@ -27,4 +27,6 @@ public interface TenancyRepository extends JpaRepository<Tenancy, Long> {
     List<Tenancy> findByRoom_Landlord_IdOrderByIdDesc(Long landlordId);
 
     List<Tenancy> findByTenant_IdOrderByIdDesc(Long tenantId);
+
+    boolean existsByRoom_IdAndStatus(Long roomId, TenancyStatus status);
 }

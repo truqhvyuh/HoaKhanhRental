@@ -66,9 +66,26 @@ export interface Settlement {
   completedAt: string | null
 }
 
+export interface Reservation {
+  id: number; roomId: number; roomTitle: string
+  tenantId: number; tenantName: string
+  landlordId: number; landlordName: string
+  depositAmount: number; preferredMoveIn: string | null
+  expiresAt: string; status: string; depositStatus: string
+  contractId: number | null; note: string | null; createdAt: string
+}
+
+export interface Contract {
+  id: number; roomId: number; roomTitle: string
+  tenantId: number; tenantName: string
+  monthlyRent: number; depositAmount: number
+  signedDate: string | null; startDate: string; endDate: string | null
+  status: string
+}
+
 async function request<T>(
   path: string, token: string,
-  method: 'GET' | 'POST' | 'PUT' = 'GET', body?: unknown,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' = 'GET', body?: unknown,
 ): Promise<T> {
   const response = await fetch(path, {
     method,
@@ -97,6 +114,36 @@ async function request<T>(
 const base = '/api/v1/billing'
 
 export const billingApi = {
+  reservationsMine: (token: string) =>
+    request<Reservation[]>(`${base.replace('/billing', '/reservations')}/mine`, token),
+  reservationsLandlord: (token: string) =>
+    request<Reservation[]>(`${base.replace('/billing', '/reservations')}/landlord`, token),
+  createReservation: (token: string, roomId: number, body: unknown) =>
+    request<Reservation>(
+      `${base.replace('/billing', '/reservations')}/rooms/${roomId}`,
+      token, 'POST', body),
+  confirmReservation: (token: string, id: number) =>
+    request<Reservation>(`${base.replace('/billing', '/reservations')}/${id}/confirm`,
+      token, 'PATCH'),
+  rejectReservation: (token: string, id: number) =>
+    request<Reservation>(`${base.replace('/billing', '/reservations')}/${id}/reject`,
+      token, 'PATCH'),
+  confirmReservationDeposit: (token: string, id: number) =>
+    request<Reservation>(`${base.replace('/billing', '/reservations')}/${id}/confirm-deposit`,
+      token, 'PATCH'),
+  cancelReservation: (token: string, id: number) =>
+    request<Reservation>(`${base.replace('/billing', '/reservations')}/${id}/cancel`,
+      token, 'PATCH'),
+  contracts: (token: string) =>
+    request<Contract[]>(`${base}/contracts`, token),
+  createContractFromReservation: (
+    token: string, reservationId: number, body: unknown,
+  ) => request<Contract>(
+    `${base}/contracts/from-reservation/${reservationId}`,
+    token, 'POST', body),
+  extendContract: (token: string, contractId: number, endDate: string) =>
+    request<Contract>(`${base}/contracts/${contractId}/extend`,
+      token, 'PATCH', { endDate }),
   tenancies: (token: string) =>
     request<TenancySummary[]>(`${base}/tenancies`, token),
   readings: (token: string, tenancyId: number) =>

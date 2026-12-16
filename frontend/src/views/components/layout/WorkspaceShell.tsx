@@ -41,6 +41,9 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="receipt" /> Hóa đơn và thanh toán
             </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
           </>
         )}
         {isAdmin && (
@@ -66,12 +69,20 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="receipt" /> Hóa đơn và thanh toán
             </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
           </>
         )}
         {!isLandlord && !isAdmin && (
-          <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
-            <Icon name="receipt" /> Hóa đơn của tôi
-          </NavLink>
+          <>
+            <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="receipt" /> Hóa đơn của tôi
+            </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
+          </>
         )}
         <NavLink to="/favorites" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
           <Icon name="heart" /> Phòng đã lưu
