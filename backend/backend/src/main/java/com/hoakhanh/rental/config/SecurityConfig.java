@@ -42,6 +42,37 @@ public class SecurityConfig {
                         // neu khong loi 400/409 se bi che thanh 401.
                         .requestMatchers("/error").permitAll()
 
+                        // React app served by Spring Boot on cloud.
+                        // Only page routes and static assets are public;
+                        // API rules below still protect the data.
+                        .requestMatchers(
+                                HttpMethod.GET,
+                                "/",
+                                "/index.html",
+                                "/assets/**",
+                                "/favicon.svg",
+                                "/brand-icon.png",
+                                "/brand-logo.png",
+                                "/hero.jpg",
+                                "/auth.jpg",
+                                "/icons.svg",
+                                "/inter.woff",
+                                "/lora.woff",
+                                "/rooms/*",
+                                "/admin",
+                                "/admin/**",
+                                "/landlord",
+                                "/landlord/**",
+                                "/statistics",
+                                "/favorites",
+                                "/contact-requests",
+                                "/notifications",
+                                "/billing",
+                                "/login",
+                                "/register",
+                                "/profile"
+                        ).permitAll()
+
 
                         .requestMatchers(
                                 HttpMethod.GET,
