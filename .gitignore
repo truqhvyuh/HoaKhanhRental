@@ -37,3 +37,28 @@ Thumbs.db
 
 # Local editor settings
 .vscode/
+
+# Anh phong mau cua du lieu seed (V4) phai di cung du an,
+# neu khong may khac clone ve se mat anh phong mau.
+# Chi mo dung 16 file mau, anh tai len sau nay van bi bo qua.
+!backend/
+!backend/backend/
+!backend/backend/uploads/
+!backend/backend/uploads/rooms/
+backend/backend/uploads/rooms/*
+!backend/backend/uploads/rooms/3a3f3cd7-d17e-5b82-8bcd-21edc93e5890.jpg
+!backend/backend/uploads/rooms/410ea596-4cd8-58f5-b708-08ed35403ad5.jpg
+!backend/backend/uploads/rooms/4f156764-1515-5bec-bfcb-08190bd12960.jpg
+!backend/backend/uploads/rooms/6b3d9952-dce2-57fc-be72-76d33b861c2a.jpg
+!backend/backend/uploads/rooms/7826bd68-3784-50d8-b9b2-9fd3db386617.jpg
+!backend/backend/uploads/rooms/81f6b8a8-26c2-5a4d-8c20-ae2a74961e21.jpg
+!backend/backend/uploads/rooms/95e2ba3d-0448-57f4-9251-b80c869df153.jpg
+!backend/backend/uploads/rooms/add82d3d-0f99-58d7-969c-bba2c534c829.jpg
+!backend/backend/uploads/rooms/b5351491-80d3-5842-b381-bd6ecaa9d780.jpg
+!backend/backend/uploads/rooms/c0126e76-ffe7-56c2-ad14-9ce8d57d6464.jpg
+!backend/backend/uploads/rooms/e2866fe8-491c-5999-9470-16c963ffa801.jpg
+!backend/backend/uploads/rooms/e39a6c14-75a2-565c-962c-e7bd33d90823.jpg
+!backend/backend/uploads/rooms/eb53abaf-38f9-5733-ad75-c50d2a191ebf.jpg
+!backend/backend/uploads/rooms/ec2da404-627a-5a75-8c33-d6d04783e66a.jpg
+!backend/backend/uploads/rooms/f6b2f6ce-f249-53e9-af73-074339678f43.jpg
+!backend/backend/uploads/rooms/fcc00b51-80e7-50fa-8c83-90091fe2d2e7.jpg
