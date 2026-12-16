@@ -70,6 +70,12 @@ LANDLORD:
 ADMIN:
 - Duyệt và từ chối tin đăng
 
+Billing (FR-28..FR-37, chỉ backend, xem `docs/HUONG_DAN_FR28_FR37.md`):
+- Ghi, xác nhận, phản hồi và khóa chỉ số điện nước
+- Lập hóa đơn tháng, thanh toán và công nợ
+- Phản ánh hóa đơn và hóa đơn điều chỉnh
+- Tiền cọc, đối trừ và quyết toán trả phòng
+
 ## Phân quyền
 
 Tài khoản mới mặc định có vai trò STUDENT.
@@ -101,4 +107,5 @@ Không cho phép người dùng tự chọn quyền ADMIN.
 - Hoàn thiện responsive
 - Cải thiện thông báo lỗi
 - Bổ sung chức năng theo phân công
+- Làm frontend cho module billing và biên dịch/kiểm thử Maven lần đầu (V4, V5)
 - Chuẩn bị triển khai production
