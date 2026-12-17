@@ -14,7 +14,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 import java.util.List;
 
 /**
@@ -43,7 +42,6 @@ public class BillingOverviewController {
             String roomAddress,
             String tenantName,
             String tenantEmail,
-            Long landlordId,
             String landlordName,
             BigDecimal monthlyRent,
             BigDecimal depositAmount,
@@ -57,10 +55,6 @@ public class BillingOverviewController {
             Integer occupantCount,
             BigDecimal initialElectricReading,
             BigDecimal initialWaterReading,
-            String handoverStatus,
-            OffsetDateTime handoverReadyAt,
-            OffsetDateTime handoverConfirmedAt,
-            String handoverNote,
             boolean manager
     ) {
         static TenancySummary from(Tenancy t, boolean manager) {
@@ -68,7 +62,6 @@ public class BillingOverviewController {
                     t.getId(), t.getContract().getId(), t.getRoom().getId(),
                     t.getRoom().getTitle(), t.getRoom().getAddress(),
                     t.getTenant().getFullName(), t.getTenant().getEmail(),
-                    t.getRoom().getLandlord().getId(),
                     t.getRoom().getLandlord().getFullName(),
                     t.getContract().getMonthlyRent(),
                     t.getContract().getDepositAmount(),
@@ -77,9 +70,7 @@ public class BillingOverviewController {
                     t.getMoveInDate(), t.getMoveOutDate(),
                     t.getStatus().name(), t.getWaterMode().name(),
                     t.getOccupantCount(), t.getInitialElectricReading(),
-                    t.getInitialWaterReading(), t.getHandoverStatus().name(),
-                    t.getHandoverReadyAt(), t.getHandoverConfirmedAt(),
-                    t.getHandoverNote(), manager);
+                    t.getInitialWaterReading(), manager);
         }
     }
 

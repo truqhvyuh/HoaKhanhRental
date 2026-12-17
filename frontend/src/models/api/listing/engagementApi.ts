@@ -69,21 +69,9 @@ export const engagementApi = {
     request<ContactRequest[]>('/api/v1/contact-requests/mine', token),
   landlordContactRequests: (token: string) =>
     request<ContactRequest[]>('/api/v1/landlord/contact-requests', token),
-  handleContactRequest: (
-    token: string, id: number, status: string, preferredTime: string | null = null,
-  ) =>
+  handleContactRequest: (token: string, id: number, status: string) =>
     request<ContactRequest>(`/api/v1/landlord/contact-requests/${id}`,
-      token, 'PATCH', { status, preferredTime }),
-  rescheduleContactRequest: (
-    token: string, id: number, preferredTime: string,
-  ) => request<ContactRequest>(`/api/v1/contact-requests/${id}/reschedule`,
-      token, 'PATCH', { preferredTime }),
-  cancelContactRequest: (token: string, id: number) =>
-    request<ContactRequest>(`/api/v1/contact-requests/${id}/cancel`,
-      token, 'PATCH'),
-  acceptContactRequest: (token: string, id: number) =>
-    request<ContactRequest>(`/api/v1/contact-requests/${id}/accept`,
-      token, 'PATCH'),
+      token, 'PATCH', { status }),
 
   notifications: (token: string) =>
     request<NotificationInbox>('/api/v1/notifications', token),

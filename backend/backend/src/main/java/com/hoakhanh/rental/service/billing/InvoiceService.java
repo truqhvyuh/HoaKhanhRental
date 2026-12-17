@@ -26,7 +26,6 @@ public class InvoiceService {
 
     private final InvoiceRepository invoices;
     private final MeterReadingRepository readings;
-    private final ParkingChargeCalculator parkingCharges;
     private final InvoiceCalculator calculator;
     private final MeterReadingService meterReadingService;
     private final BillingAccess access;
@@ -35,14 +34,12 @@ public class InvoiceService {
 
     public InvoiceService(InvoiceRepository invoices,
                           MeterReadingRepository readings,
-                          ParkingChargeCalculator parkingCharges,
                           InvoiceCalculator calculator,
                           MeterReadingService meterReadingService,
                           BillingAccess access, AuditService audit,
                           @Value("${app.billing.due-days:7}") int dueDays) {
         this.invoices = invoices;
         this.readings = readings;
-        this.parkingCharges = parkingCharges;
         this.calculator = calculator;
         this.meterReadingService = meterReadingService;
         this.access = access;
@@ -78,10 +75,8 @@ public class InvoiceService {
             throw conflict("Meter reading is already locked by another invoice");
         }
 
-        List<InvoiceCalculator.Charge> charges = new java.util.ArrayList<>(
-                calculator.charges(tenancy, reading, periodStart, period.atEndOfMonth()));
-        charges.addAll(parkingCharges.charges(
-                tenancyId, period, period.atEndOfMonth()));
+        List<InvoiceCalculator.Charge> charges = calculator.charges(
+                tenancy, reading, periodStart, period.atEndOfMonth());
 
         Invoice invoice = new Invoice();
         invoice.setTenancy(tenancy);

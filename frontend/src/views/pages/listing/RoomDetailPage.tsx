@@ -8,8 +8,6 @@ import FavoriteButton from '../../components/listing/FavoriteButton'
 import {
   useFavoriteState, useContactForm,
 } from '../../../controllers/listing/useEngagement'
-import { useAuth } from '../../../controllers/account/useAuth'
-import { billingApi } from '../../../models/api/billing/billingApi'
 
 function RoomDetailPage() {
   const { loading, error, room, formatPrice } = useRoomDetailController()
@@ -22,11 +20,6 @@ function RoomDetailPage() {
   const [contactMessage, setContactMessage] = useState(
     'Em chào anh/chị, em muốn hỏi thêm về phòng này và hẹn lịch xem phòng.')
   const [preferredTime, setPreferredTime] = useState('')
-  const { token } = useAuth()
-  const [reservationDeposit, setReservationDeposit] = useState('')
-  const [preferredMoveIn, setPreferredMoveIn] = useState('')
-  const [reservationError, setReservationError] = useState('')
-  const [reservationNotice, setReservationNotice] = useState('')
   return (
     <main className="wrap">
       <nav className="breadcrumb">
@@ -178,52 +171,6 @@ function RoomDetailPage() {
                   </p>
                 )}
               </div>
-              {contact.user?.role === 'STUDENT' && (
-                <div className="contact-box">
-                  <h3>Giữ phòng</h3>
-                  {reservationError && (
-                    <div className="alert error" role="alert">{reservationError}</div>
-                  )}
-                  {reservationNotice && (
-                    <div className="alert success" role="status">{reservationNotice}</div>
-                  )}
-                  <form onSubmit={(e) => {
-                    e.preventDefault()
-                    if (!token) return
-                    setReservationError('')
-                    setReservationNotice('')
-                    void billingApi.createReservation(token, room.id, {
-                      depositAmount: reservationDeposit ? Number(reservationDeposit) : 0,
-                      preferredMoveIn: preferredMoveIn || null,
-                      note: 'Yêu cầu giữ phòng',
-                    }).then(() => {
-                      setReservationNotice('Đã gửi yêu cầu giữ phòng. Chủ trọ sẽ xác nhận.')
-                      setReservationDeposit('')
-                      setPreferredMoveIn('')
-                    }).catch((err: unknown) => {
-                      setReservationError(err instanceof Error
-                        ? err.message
-                        : 'Gửi yêu cầu giữ phòng thất bại.')
-                    })
-                  }}>
-                    <div className="field">
-                      <label htmlFor="reservation-deposit">Tiền cọc dự kiến</label>
-                      <input id="reservation-deposit" type="number" min="0"
-                        value={reservationDeposit}
-                        onChange={(e) => setReservationDeposit(e.target.value)} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="reservation-move-in">Ngày dự kiến vào ở</label>
-                      <input id="reservation-move-in" type="date"
-                        value={preferredMoveIn}
-                        onChange={(e) => setPreferredMoveIn(e.target.value)} />
-                    </div>
-                    <button type="submit" className="btn block secondary">
-                      <Icon name="clock" /> Gửi yêu cầu giữ phòng
-                    </button>
-                  </form>
-                </div>
-              )}
               <Link to="/" className="btn secondary block">
                 Xem các phòng khác <Icon name="arrow" />
               </Link>

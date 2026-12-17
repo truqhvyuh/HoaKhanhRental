@@ -37,8 +37,6 @@ public class SettlementService {
     private final MeterReadingRepository readings;
     private final RoomRepository rooms;
     private final TenancyRepository tenancies;
-    private final MoveOutRequestRepository moveOutRequests;
-    private final ParkingChargeCalculator parkingCharges;
     private final InvoiceCalculator calculator;
     private final MeterReadingService meterReadingService;
     private final PaymentService paymentService;
@@ -52,8 +50,6 @@ public class SettlementService {
                              MeterReadingRepository readings,
                              RoomRepository rooms,
                              TenancyRepository tenancies,
-                             MoveOutRequestRepository moveOutRequests,
-                             ParkingChargeCalculator parkingCharges,
                              InvoiceCalculator calculator,
                              MeterReadingService meterReadingService,
                              PaymentService paymentService,
@@ -65,8 +61,6 @@ public class SettlementService {
         this.readings = readings;
         this.rooms = rooms;
         this.tenancies = tenancies;
-        this.moveOutRequests = moveOutRequests;
-        this.parkingCharges = parkingCharges;
         this.calculator = calculator;
         this.meterReadingService = meterReadingService;
         this.paymentService = paymentService;
@@ -85,10 +79,6 @@ public class SettlementService {
         if (tenancy.getStatus() != TenancyStatus.ACTIVE
                 || contract.getStatus() != ContractStatus.ACTIVE) {
             throw conflict("Tenancy or contract is not active");
-        }
-        if (moveOutRequests.existsByTenancy_IdAndStatusIn(tenancyId,
-                List.of(MoveOutStatus.REQUESTED, MoveOutStatus.SCHEDULED))) {
-            throw conflict("Complete or cancel the room-return inspection before settlement");
         }
         if (settlements.findByTenancy_Id(tenancyId).isPresent()) {
             throw conflict("A settlement already exists for this tenancy");
@@ -125,18 +115,6 @@ public class SettlementService {
         invoice.setNote("Settlement on move-out " + moveOut);
 
         List<InvoiceCalculator.Charge> charges = new ArrayList<>();
-        for (MoveOutRequest inspection : moveOutRequests
-                .findByTenancy_IdAndStatusOrderByCreatedAtDesc(
-                        tenancyId, MoveOutStatus.INSPECTED)) {
-            for (MoveOutAsset asset : inspection.getAssets()) {
-                if (asset.getEstimatedCharge().signum() > 0) {
-                    charges.add(new InvoiceCalculator.Charge(
-                            "Khấu trừ tài sản: " + asset.getAssetName(),
-                            BigDecimal.ONE, asset.getEstimatedCharge(),
-                            asset.getEstimatedCharge(), null));
-                }
-            }
-        }
         MeterReading finalReading = null;
         if (!finalMonthBilled) {
             if (req.electricEnd() == null) {
@@ -148,7 +126,6 @@ public class SettlementService {
             invoice.setMeterReading(finalReading);
             charges.addAll(calculator.charges(tenancy, finalReading,
                     periodStart, moveOut));
-            charges.addAll(parkingCharges.charges(tenancyId, finalPeriod, moveOut));
         }
         if (req.deductions() != null) {
             for (DeductionLine d : req.deductions()) {

@@ -79,8 +79,6 @@ function BillingPage() {
   const [settleWater, setSettleWater] = useState('')
   const [deductionName, setDeductionName] = useState('')
   const [deductionAmount, setDeductionAmount] = useState('')
-  const [extendEndDate, setExtendEndDate] = useState('')
-  const [handoverNote, setHandoverNote] = useState('')
   const [tab, setTab] = useState<string | null>(null)
 
   if (!c.token) return null
@@ -192,62 +190,6 @@ function BillingPage() {
               <div><span>Cách tính nước</span><strong>{c.selected.waterMode === 'METERED' ? 'Theo chỉ số đồng hồ' : `Khoán theo ${c.selected.occupantCount} người`}</strong></div>
             </div>
             <p className="tiny muted gutter">{c.selected.roomAddress} · {c.selected.tenantEmail}</p>
-          </section>
-
-          <section className="surface work-panel gutter">
-            <h2 className="panel-heading">Bàn giao và nhận phòng</h2>
-            <p>
-              Trạng thái:{' '}
-              <Status value={c.selected.handoverStatus} map={{
-                SCHEDULED: 'Chờ bàn giao', READY: 'Sẵn sàng nhận phòng',
-                RECEIVED: 'Đã xác nhận nhận phòng',
-                ISSUE_REPORTED: 'Người thuê đã báo vấn đề',
-              }} />
-            </p>
-            {c.selected.handoverNote && (
-              <p className="contact-message">{c.selected.handoverNote}</p>
-            )}
-            {manager && c.selected.tenancyStatus === 'ACTIVE'
-              && c.selected.handoverStatus !== 'RECEIVED' && (
-              <div className="row">
-                <div className="field">
-                  <label htmlFor="handover-note">Ghi chú bàn giao</label>
-                  <input id="handover-note" value={handoverNote}
-                    onChange={(e) => setHandoverNote(e.target.value)} />
-                </div>
-                <button type="button" className="btn" disabled={c.busy}
-                  onClick={() => void c.act('Đã thông báo phòng sẵn sàng bàn giao.', () =>
-                    billingApi.markHandoverReady(
-                      c.token!, c.selected!.tenancyId, handoverNote))}>
-                  Đánh dấu sẵn sàng bàn giao
-                </button>
-              </div>
-            )}
-            {!manager && c.selected.tenancyStatus === 'ACTIVE'
-              && ['READY', 'ISSUE_REPORTED'].includes(c.selected.handoverStatus) && (
-              <div className="stack">
-                <div className="field">
-                  <label htmlFor="handover-note">Ghi chú nhận phòng (nếu có)</label>
-                  <textarea id="handover-note" value={handoverNote}
-                    onChange={(e) => setHandoverNote(e.target.value)} />
-                </div>
-                <div className="row">
-                  <button type="button" className="btn" disabled={c.busy}
-                    onClick={() => void c.act('Đã xác nhận nhận phòng.', () =>
-                      billingApi.confirmRoomReceipt(
-                        c.token!, c.selected!.tenancyId, true, handoverNote))}>
-                    Xác nhận đã nhận phòng
-                  </button>
-                  <button type="button" className="btn secondary"
-                    disabled={c.busy || !handoverNote.trim()}
-                    onClick={() => void c.act('Đã gửi phản ánh về bàn giao phòng.', () =>
-                      billingApi.confirmRoomReceipt(
-                        c.token!, c.selected!.tenancyId, false, handoverNote))}>
-                    Báo vấn đề khi nhận phòng
-                  </button>
-                </div>
-              </div>
-            )}
           </section>
 
           <section className="billing-summary" aria-label="Tóm tắt hóa đơn">
@@ -506,33 +448,6 @@ function BillingPage() {
                 <div><span>Số dư nộp thừa</span><strong>{money(c.debt.creditBalance)}</strong></div>
                 <div><span>Hóa đơn đang mở</span><strong>{c.debt.openInvoices.length}</strong></div>
               </div>
-            </section>
-          )}
-
-          {manager && c.selected.contractStatus === 'ACTIVE' && (
-            <section className="surface work-panel gutter">
-              <h2 className="panel-heading">Gia hạn hợp đồng</h2>
-              <form className="billing-form" onSubmit={(e) => {
-                e.preventDefault()
-                void c.act('Đã gia hạn hợp đồng thuê.',
-                  () => billingApi.extendContract(
-                    c.token!,
-                    c.selected!.contractId,
-                    extendEndDate,
-                  ))
-              }}>
-                <div className="field">
-                  <label htmlFor="extend-contract-end">Ngày kết thúc mới</label>
-                  <input id="extend-contract-end" type="date" required
-                    value={extendEndDate}
-                    onChange={(e) => setExtendEndDate(e.target.value)} />
-                </div>
-                <div className="billing-form-actions">
-                  <button type="submit" className="btn" disabled={c.busy}>
-                    Gia hạn hợp đồng
-                  </button>
-                </div>
-              </form>
             </section>
           )}
 

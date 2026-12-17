@@ -3,7 +3,6 @@ package com.hoakhanh.rental.model.dto.billing;
 import com.hoakhanh.rental.model.entity.billing.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
@@ -17,88 +16,6 @@ import java.util.List;
 public final class BillingDtos {
 
     private BillingDtos() {
-    }
-
-    // ===================== dat coc / hop dong =====================
-
-    public record CreateReservationRequest(
-            @NotNull @DecimalMin(value = "0") BigDecimal depositAmount,
-            LocalDate preferredMoveIn,
-            String note
-    ) {}
-
-    public record ReservationResponse(
-            Long id,
-            Long roomId,
-            String roomTitle,
-            Long tenantId,
-            String tenantName,
-            Long landlordId,
-            String landlordName,
-            BigDecimal depositAmount,
-            LocalDate preferredMoveIn,
-            OffsetDateTime expiresAt,
-            ReservationStatus status,
-            ReservationDepositStatus depositStatus,
-            Long contractId,
-            String note,
-            OffsetDateTime createdAt
-    ) {
-        public static ReservationResponse from(RoomReservation r) {
-            return new ReservationResponse(
-                    r.getId(), r.getRoom().getId(), r.getRoom().getTitle(),
-                    r.getTenant().getId(), r.getTenant().getFullName(),
-                    r.getLandlord().getId(), r.getLandlord().getFullName(),
-                    r.getDepositAmount(), r.getPreferredMoveIn(), r.getExpiresAt(),
-                    r.getStatus(), r.getDepositStatus(),
-                    r.getContract() == null ? null : r.getContract().getId(),
-                    r.getNote(), r.getCreatedAt());
-        }
-    }
-
-    public record CreateContractRequest(
-            @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal monthlyRent,
-            @NotNull @DecimalMin(value = "0") BigDecimal depositAmount,
-            @NotNull LocalDate startDate,
-            @NotNull LocalDate endDate,
-            LocalDate moveInDate,
-            WaterMode waterMode,
-            @Min(1) Integer occupantCount,
-            @DecimalMin("0") BigDecimal initialElectricReading,
-            @DecimalMin("0") BigDecimal initialWaterReading
-    ) {}
-
-    public record HandoverReadyRequest(String note) {}
-
-    public record ConfirmRoomReceiptRequest(
-            @NotNull Boolean received,
-            String note
-    ) {}
-
-    public record ExtendContractRequest(
-            @NotNull LocalDate endDate
-    ) {}
-
-    public record ContractResponse(
-            Long id,
-            Long roomId,
-            String roomTitle,
-            Long tenantId,
-            String tenantName,
-            BigDecimal monthlyRent,
-            BigDecimal depositAmount,
-            LocalDate signedDate,
-            LocalDate startDate,
-            LocalDate endDate,
-            ContractStatus status
-    ) {
-        public static ContractResponse from(Contract c) {
-            return new ContractResponse(
-                    c.getId(), c.getRoom().getId(), c.getRoom().getTitle(),
-                    c.getTenant().getId(), c.getTenant().getFullName(),
-                    c.getMonthlyRent(), c.getDepositAmount(), c.getSignedDate(),
-                    c.getStartDate(), c.getEndDate(), c.getStatus());
-        }
     }
 
     // ===================== FR-28, FR-29, FR-30: chi so =====================
