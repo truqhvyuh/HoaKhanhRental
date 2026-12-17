@@ -37,6 +37,10 @@ export async function getRooms(
     params.set('maxArea', filters.maxArea)
   }
 
+  if (filters.maxDistanceKm !== '') {
+    params.set('maxDistanceKm', filters.maxDistanceKm)
+  }
+
   const response = await fetch(
     `/api/v1/rooms?${params.toString()}`,
     { signal }
@@ -72,4 +76,55 @@ export async function getRoomById(
   }
 
   return (await response.json()) as Room
+}
+
+export interface RoomReview {
+  id: number
+  reviewerName?: string | null
+  fullName?: string | null
+  studentName?: string | null
+  rating: number
+  comment: string | null
+  createdAt?: string | null
+}
+export interface RoomReviews {
+  averageRating: number | null
+  reviewCount: number
+  reviews: RoomReview[]
+}
+export interface RoomEstimate {
+  roomId: number
+  monthlyRent: number
+  deposit: number
+  estimatedElectric: number
+  estimatedWater: number
+  serviceFees: number | { name?: string; amount: number }[]
+  firstMonthTotal: number
+  note: string | null
+}
+
+export async function getRoomReviews(id: number): Promise<RoomReviews> {
+  const response = await fetch(`/api/v1/rooms/${id}/reviews`)
+  if (!response.ok) throw new Error(`Không thể tải đánh giá (HTTP ${response.status})`)
+  const data = (await response.json()) as RoomReview[] | {
+    averageRating?: number | null; reviewCount?: number
+    reviews?: RoomReview[]; items?: RoomReview[]; content?: RoomReview[]
+  }
+  if (Array.isArray(data)) {
+    const avg = data.length
+      ? data.reduce((sum, r) => sum + r.rating, 0) / data.length : null
+    return { averageRating: avg, reviewCount: data.length, reviews: data }
+  }
+  const reviews = data.reviews ?? data.items ?? data.content ?? []
+  return {
+    averageRating: data.averageRating ?? null,
+    reviewCount: data.reviewCount ?? reviews.length,
+    reviews,
+  }
+}
+
+export async function getRoomEstimate(id: number): Promise<RoomEstimate> {
+  const response = await fetch(`/api/v1/rooms/${id}/estimate`)
+  if (!response.ok) throw new Error(`Không thể tải ước tính chi phí (HTTP ${response.status})`)
+  return (await response.json()) as RoomEstimate
 }

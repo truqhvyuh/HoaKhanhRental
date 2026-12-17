@@ -33,7 +33,8 @@ public class RentalAreaService {
     private AreaDtos.Item toItem(RentalArea a) {
         return new AreaDtos.Item(a.getId(), a.getLandlord().getId(),
                 a.getName(), a.getAddress(), a.getRules(), a.getViewingHours(),
-                a.getStatus(), roomRepository.countByRentalAreaIdAndDeletedAtIsNull(a.getId()));
+                a.getStatus(), roomRepository.countByRentalAreaIdAndDeletedAtIsNull(a.getId()),
+                a.getLatitude(), a.getLongitude());
     }
 
     public RentalArea requireOwnedArea(Long areaId, User landlord) {
@@ -77,6 +78,8 @@ public class RentalAreaService {
         area.setAddress(request.address().trim());
         area.setRules(request.rules());
         area.setViewingHours(request.viewingHours());
+        area.setLatitude(request.latitude());
+        area.setLongitude(request.longitude());
     }
 
     @Transactional

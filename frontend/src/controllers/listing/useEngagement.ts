@@ -113,7 +113,23 @@ export function useContactForm() {
 }
 
 export function useMyContactRequestsPage() {
-  return useList<ContactRequest>((t) => engagementApi.myContactRequests(t))
+  const base = useList<ContactRequest>((t) => engagementApi.myContactRequests(t))
+  return {
+    ...base,
+    reschedule: (id: number, preferredTime: string) => base.act(
+      (t) => engagementApi.rescheduleContactRequest(
+        t, id, new Date(preferredTime).toISOString()),
+      'Đã đề xuất thời gian xem phòng mới.',
+    ),
+    cancel: (id: number) => base.act(
+      (t) => engagementApi.cancelContactRequest(t, id),
+      'Đã hủy yêu cầu xem phòng.',
+    ),
+    accept: (id: number) => base.act(
+      (t) => engagementApi.acceptContactRequest(t, id),
+      'Đã xác nhận lịch xem phòng.',
+    ),
+  }
 }
 
 export function useLandlordContactRequestsPage() {
@@ -121,11 +137,21 @@ export function useLandlordContactRequestsPage() {
     (t) => engagementApi.landlordContactRequests(t))
   return {
     ...base,
-    handle: (id: number, status: string) => base.act(
-      (t) => engagementApi.handleContactRequest(t, id, status),
-      status === 'CONTACTED'
-        ? 'Đã đánh dấu đã liên hệ với người thuê.'
-        : 'Đã đánh dấu yêu cầu đã xử lý xong.'),
+    handle: (id: number, status: string, preferredTime: string | null = null) =>
+      base.act(
+        (t) => engagementApi.handleContactRequest(
+          t, id, status,
+          preferredTime ? new Date(preferredTime).toISOString() : null),
+        status === 'ACCEPTED'
+          ? 'Đã xác nhận lịch xem phòng.'
+          : status === 'RESCHEDULED'
+            ? 'Đã đề xuất thời gian xem phòng mới.'
+            : status === 'CANCELLED'
+              ? 'Đã hủy lịch xem phòng.'
+              : status === 'CONTACTED'
+                ? 'Đã đánh dấu đã liên hệ với người thuê.'
+                : 'Đã đánh dấu yêu cầu đã xử lý xong.',
+      ),
   }
 }
 
@@ -202,6 +228,9 @@ export function formatDateTime(value: string | null) {
 
 export function contactStatusLabel(status: string) {
   if (status === 'CONTACTED') return 'Đã liên hệ'
+  if (status === 'ACCEPTED') return 'Lịch xem đã được xác nhận'
+  if (status === 'RESCHEDULED') return 'Đề xuất đổi lịch xem'
+  if (status === 'CANCELLED') return 'Đã hủy'
   if (status === 'RESOLVED') return 'Đã xử lý'
   return 'Đang chờ phản hồi'
 }
@@ -212,5 +241,6 @@ export function roomStatusLabel(item: FavoriteRoom) {
   if (item.moderationStatus === 'DRAFT') return 'Tin nháp'
   if (item.visibilityStatus === 'HIDDEN') return 'Tin đang ẩn'
   if (item.occupancyStatus === 'RENTED') return 'Đã có người thuê'
+  if (item.occupancyStatus === 'MAINTENANCE') return 'Đang bảo trì'
   return 'Còn phòng'
 }

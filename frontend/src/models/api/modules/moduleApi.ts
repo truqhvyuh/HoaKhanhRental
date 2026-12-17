@@ -20,6 +20,31 @@ export interface AuditLog {
 export interface RentalArea {
   id: number; landlordId: number; name: string; address: string
   rules: string | null; viewingHours: string | null; status: string; roomCount: number
+  latitude?: number | null; longitude?: number | null
+}
+export interface AreaManager {
+  id: number; managerId?: number | null; userId?: number | null
+  fullName?: string | null; managerName?: string | null; email?: string | null
+  areaId?: number | null
+}
+export interface OperatingExpense {
+  id: number; areaId: number | null; areaName?: string | null
+  category: string; amount: number; expenseMonth: string
+  note: string | null; createdAt?: string | null
+}
+export interface OperatingExpenseSummary {
+  totalAmount?: number | null; totalExpenses?: number | null; total?: number | null
+  byCategory?: { category: string; amount?: number; totalAmount?: number }[]
+    | Record<string, number> | null
+  byMonth?: { expenseMonth?: string; month?: string; amount?: number; totalAmount?: number }[] | null
+  items?: OperatingExpense[] | null
+}
+export interface LoginLog {
+  id: number; userId?: number | null; fullName?: string | null
+  userName?: string | null; email?: string | null; role?: string | null
+  success?: boolean | null; status?: string | null
+  ipAddress?: string | null; userAgent?: string | null
+  createdAt?: string | null; loginAt?: string | null
 }
 export interface Amenity {
   id: number; name: string; description: string | null; active: boolean; inUse: boolean
@@ -42,12 +67,14 @@ export interface Statistics {
   pendingRooms: number; draftRooms: number; hiddenRooms: number
   occupancyRatePercent: number; expectedMonthlyRent: number
   availableMonthlyRent: number; moneyBasisNote: string
+  operatingExpenses?: number | null; estimatedProfit?: number | null
 }
 export interface Operations {
   scope: string; pendingListings: number; pendingReports: number
   unverifiedLandlords: number; hiddenRooms: number; rentedRooms: number
   debtAmount: number; debtNote: string
   reminders: { type: string; title: string; detail: string; roomId: number | null }[]
+  operatingExpenses?: number | null; estimatedProfit?: number | null
 }
 
 async function request<T>(
@@ -147,4 +174,21 @@ export const moduleApi = {
 
   statistics: (token: string) => request<Statistics>('/api/v1/statistics', token),
   operations: (token: string) => request<Operations>('/api/v1/operations', token),
+
+  areaManagers: (token: string, areaId: number) =>
+    request<AreaManager[]>(`/api/v1/landlord/areas/${areaId}/managers`, token),
+  assignAreaManager: (token: string, areaId: number, email: string) =>
+    request<AreaManager>(`/api/v1/landlord/areas/${areaId}/managers`, token, 'POST', { email }),
+  removeAreaManager: (token: string, areaId: number, managerId: number) =>
+    request<void>(`/api/v1/landlord/areas/${areaId}/managers/${managerId}`, token, 'DELETE'),
+
+  operatingExpenses: (token: string) =>
+    request<OperatingExpense[]>('/api/v1/operating-expenses', token),
+  createOperatingExpense: (token: string, body: unknown) =>
+    request<OperatingExpense>('/api/v1/operating-expenses', token, 'POST', body),
+  operatingExpenseSummary: (token: string) =>
+    request<OperatingExpenseSummary>('/api/v1/operating-expenses/summary', token),
+
+  loginLogs: (token: string) =>
+    request<LoginLog[]>('/api/v1/admin/login-logs', token),
 }

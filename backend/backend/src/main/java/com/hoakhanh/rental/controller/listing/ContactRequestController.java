@@ -48,4 +48,26 @@ public class ContactRequestController {
             @AuthenticationPrincipal Jwt jwt) {
         return service.handle(id, request, jwt);
     }
+
+    @PatchMapping("/api/v1/contact-requests/{id}/reschedule")
+    public EngagementDtos.ContactItem reschedule(
+            @PathVariable Long id,
+            @Valid @RequestBody EngagementDtos.ContactRescheduleRequest request,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.rescheduleByStudent(id, request, jwt);
+    }
+
+    @PatchMapping("/api/v1/contact-requests/{id}/cancel")
+    public EngagementDtos.ContactItem cancel(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.cancelByStudent(id, jwt);
+    }
+
+    @PatchMapping("/api/v1/contact-requests/{id}/accept")
+    public EngagementDtos.ContactItem accept(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.acceptByStudent(id, jwt);
+    }
 }

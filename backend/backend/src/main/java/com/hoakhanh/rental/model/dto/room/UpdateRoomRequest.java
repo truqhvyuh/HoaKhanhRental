@@ -27,5 +27,6 @@ public record UpdateRoomRequest(
 
         String description,
 
-        Long rentalAreaId
+        Long rentalAreaId,
+        @Size(max = 50) String roomNumber
 ) {}

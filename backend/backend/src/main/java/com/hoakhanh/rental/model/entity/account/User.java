@@ -37,6 +37,12 @@ public class User {
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
 
+    @Column(name = "failed_login_count", nullable = false)
+    private int failedLoginCount;
+
+    @Column(name = "locked_until")
+    private OffsetDateTime lockedUntil;
+
     public User() {
     }
 
@@ -108,6 +114,10 @@ public class User {
         return createdAt;
     }
 
+    public int getFailedLoginCount() { return failedLoginCount; }
+    public void setFailedLoginCount(int v) { failedLoginCount = v; }
+    public OffsetDateTime getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(OffsetDateTime v) { lockedUntil = v; }
     public OffsetDateTime getUpdatedAt() {
         return updatedAt;
     }

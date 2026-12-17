@@ -39,6 +39,9 @@ public record CreateRoomRequest(
 
         String description,
 
-        Long rentalAreaId
+        Long rentalAreaId,
+
+        @Size(max = 50)
+        String roomNumber
 
 ) {}

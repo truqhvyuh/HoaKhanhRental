@@ -62,6 +62,12 @@ export interface LandlordRoom {
   occupancyStatus: string
   visibilityStatus: string
   rentalAreaId: number | null
+  listingExpiresAt?: string | null
+  distanceKm?: number | null
+  averageRating?: number | null
+  reviewCount?: number | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export async function getMyRoomsApi(
@@ -181,7 +187,7 @@ export async function updateMyRoomApi(
 
 export interface UpdateRoomStatusRequest {
   visibilityStatus: 'VISIBLE' | 'HIDDEN'
-  occupancyStatus: 'AVAILABLE' | 'RENTED'
+  occupancyStatus: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'
 }
 
 export async function updateRoomStatusApi(
@@ -229,4 +235,26 @@ export async function deleteMyRoomApi(
       `Không thể xóa phòng (HTTP ${response.status}).`
     )
   }
+}
+
+export async function renewRoomApi(
+  roomId: number,
+  token: string
+): Promise<LandlordRoom> {
+  const response = await fetch(
+    `/api/v1/landlord/rooms/${roomId}/renew`,
+    {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+    }
+  )
+  if (!response.ok) {
+    let message = `Không thể gia hạn tin (HTTP ${response.status}).`
+    try {
+      const data = (await response.json()) as { message?: string }
+      if (data.message) message = data.message
+    } catch { /* giu thong bao mac dinh */ }
+    throw new Error(message)
+  }
+  return response.json()
 }

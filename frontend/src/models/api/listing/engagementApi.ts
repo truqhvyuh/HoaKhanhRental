@@ -5,6 +5,27 @@ export interface FavoriteRoom {
   price: number; areaSqm: number; maxOccupants: number
   moderationStatus: string; occupancyStatus: string; visibilityStatus: string
   photoUrl: string | null; savedAt: string
+  distanceKm?: number | null; listingExpiresAt?: string | null
+  averageRating?: number | null; reviewCount?: number | null
+  latitude?: number | null; longitude?: number | null
+}
+export interface Conversation {
+  id: number; roomId?: number | null; roomTitle?: string | null
+  otherUserName?: string | null; participantName?: string | null
+  landlordName?: string | null; studentName?: string | null
+  lastMessage?: string | null; lastMessageAt?: string | null
+  updatedAt?: string | null; unreadCount?: number | null; unread?: boolean | null
+}
+export interface ChatMessage {
+  id: number; conversationId?: number; senderId?: number | null
+  senderName?: string | null; body?: string | null; content?: string | null
+  read?: boolean | null; mine?: boolean | null; createdAt?: string | null
+}
+export interface EligibleReview {
+  tenancyId: number; roomId?: number | null; roomTitle?: string | null
+  roomAddress?: string | null; landlordName?: string | null
+  moveOutDate?: string | null; endDate?: string | null
+  tenancyStatus?: string | null
 }
 export interface ContactRequest {
   id: number; roomId: number; roomTitle: string
@@ -69,9 +90,21 @@ export const engagementApi = {
     request<ContactRequest[]>('/api/v1/contact-requests/mine', token),
   landlordContactRequests: (token: string) =>
     request<ContactRequest[]>('/api/v1/landlord/contact-requests', token),
-  handleContactRequest: (token: string, id: number, status: string) =>
+  handleContactRequest: (
+    token: string, id: number, status: string, preferredTime: string | null = null,
+  ) =>
     request<ContactRequest>(`/api/v1/landlord/contact-requests/${id}`,
-      token, 'PATCH', { status }),
+      token, 'PATCH', { status, preferredTime }),
+  rescheduleContactRequest: (
+    token: string, id: number, preferredTime: string,
+  ) => request<ContactRequest>(`/api/v1/contact-requests/${id}/reschedule`,
+      token, 'PATCH', { preferredTime }),
+  cancelContactRequest: (token: string, id: number) =>
+    request<ContactRequest>(`/api/v1/contact-requests/${id}/cancel`,
+      token, 'PATCH'),
+  acceptContactRequest: (token: string, id: number) =>
+    request<ContactRequest>(`/api/v1/contact-requests/${id}/accept`,
+      token, 'PATCH'),
 
   notifications: (token: string) =>
     request<NotificationInbox>('/api/v1/notifications', token),
@@ -81,4 +114,18 @@ export const engagementApi = {
     request<AppNotification>(`/api/v1/notifications/${id}/read`, token, 'PATCH'),
   markAllNotificationsRead: (token: string) =>
     request<{ unreadCount: number }>('/api/v1/notifications/read-all', token, 'PATCH'),
+
+  conversations: (token: string) =>
+    request<Conversation[]>('/api/v1/conversations', token),
+  createConversation: (token: string, roomId: number, message: string) =>
+    request<Conversation>('/api/v1/conversations', token, 'POST', { roomId, message }),
+  conversationMessages: (token: string, id: number) =>
+    request<ChatMessage[]>(`/api/v1/conversations/${id}/messages`, token),
+  sendMessage: (token: string, id: number, body: string) =>
+    request<ChatMessage>(`/api/v1/conversations/${id}/messages`, token, 'POST', { body }),
+
+  eligibleReviews: (token: string) =>
+    request<EligibleReview[]>('/api/v1/reviews/eligible', token),
+  createReview: (token: string, tenancyId: number, rating: number, comment: string) =>
+    request<unknown>('/api/v1/reviews', token, 'POST', { tenancyId, rating, comment }),
 }

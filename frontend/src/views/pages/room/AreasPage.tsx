@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import WorkspaceShell from '../../components/layout/WorkspaceShell'
 import { useAreasPage } from '../../../controllers/modules/useModulePages'
-import type { RentalArea } from '../../../models/api/modules/moduleApi'
+import {
+  moduleApi, type AreaManager, type RentalArea,
+} from '../../../models/api/modules/moduleApi'
+
 
 function billingLabel(method: string) {
   if (method === 'PER_PERSON') return 'Tính theo người'
@@ -13,22 +16,78 @@ const money = (v: number | null) =>
 
 function AreasPage() {
   const page = useAreasPage()
-  const [form, setForm] = useState({ name: '', address: '', rules: '', viewingHours: '' })
+  const [form, setForm] = useState({ name: '', address: '', rules: '', viewingHours: '', latitude: '', longitude: '' })
   const [editing, setEditing] = useState<RentalArea | null>(null)
   const [serviceForm, setServiceForm] = useState<Record<number, {
     name: string; unit: string; billingMethod: string; price: string; effectiveFrom: string
   }>>({})
   const [priceForm, setPriceForm] = useState<Record<number, { price: string; from: string }>>({})
+  const [managers, setManagers] = useState<Record<number, AreaManager[]>>({})
+  const [managerEmail, setManagerEmail] = useState<Record<number, string>>({})
+  const [openManagers, setOpenManagers] = useState<Record<number, boolean>>({})
   const today = new Date().toISOString().slice(0, 10)
+
+
 
   async function submitArea(e: React.FormEvent) {
     e.preventDefault()
+    const body = {
+      name: form.name, address: form.address,
+      rules: form.rules, viewingHours: form.viewingHours,
+      latitude: form.latitude === '' ? null : Number(form.latitude),
+      longitude: form.longitude === '' ? null : Number(form.longitude),
+    }
     const ok = editing
-      ? await page.update(editing.id, form)
-      : await page.create(form)
+      ? await page.update(editing.id, body)
+      : await page.create(body)
     if (ok) {
-      setForm({ name: '', address: '', rules: '', viewingHours: '' })
+      setForm({ name: '', address: '', rules: '', viewingHours: '', latitude: '', longitude: '' })
       setEditing(null)
+    }
+  }
+
+  async function loadManagers(areaId: number) {
+    if (!page.token) return
+    try {
+      const list = await moduleApi.areaManagers(page.token, areaId)
+      setManagers((prev) => ({ ...prev, [areaId]: list }))
+    } catch (err) {
+      page.setError(err instanceof Error ? err.message : 'Không thể tải danh sách quản lý.')
+    }
+  }
+
+  async function toggleManagers(areaId: number) {
+    const next = !openManagers[areaId]
+    setOpenManagers((prev) => ({ ...prev, [areaId]: next }))
+    if (next) await loadManagers(areaId)
+  }
+
+  async function assignManager(areaId: number) {
+    if (!page.token) return
+    page.setError('')
+    page.setNotice('')
+    try {
+      await moduleApi.assignAreaManager(
+        page.token, areaId, (managerEmail[areaId] ?? '').trim())
+      setManagerEmail((prev) => ({ ...prev, [areaId]: '' }))
+      page.setNotice('Đã giao khu trọ cho quản lý. Quản lý chỉ làm việc trong khu được giao.')
+      await loadManagers(areaId)
+    } catch (err) {
+      page.setError(err instanceof Error ? err.message : 'Không thể giao quản lý.')
+    }
+  }
+
+  async function removeManager(areaId: number, manager: AreaManager) {
+    if (!page.token) return
+    const managerId = manager.managerId ?? manager.userId ?? manager.id
+    page.setError('')
+    page.setNotice('')
+    try {
+      await moduleApi.removeAreaManager(page.token, areaId, managerId)
+      page.setNotice('Đã thu hồi quyền quản lý khu trọ.')
+      await loadManagers(areaId)
+    } catch (err) {
+      page.setError(err instanceof Error ? err.message : 'Không thể thu hồi quyền quản lý.')
     }
   }
 
@@ -69,10 +128,27 @@ function AreasPage() {
               onChange={(e) => setForm({ ...form, rules: e.target.value })} />
           </div>
         </div>
+        <div className="pair">
+          <div className="field">
+            <label htmlFor="area-latitude">Vĩ độ (latitude)</label>
+            <input id="area-latitude" type="number" step="any" min="-90" max="90"
+              placeholder="Ví dụ: 16.0748" value={form.latitude}
+              onChange={(e) => setForm({ ...form, latitude: e.target.value })} />
+          </div>
+          <div className="field">
+            <label htmlFor="area-longitude">Kinh độ (longitude)</label>
+            <input id="area-longitude" type="number" step="any" min="-180" max="180"
+              placeholder="Ví dụ: 108.1499" value={form.longitude}
+              onChange={(e) => setForm({ ...form, longitude: e.target.value })} />
+          </div>
+        </div>
+        <p className="tiny muted">
+          Tọa độ giúp tính khoảng cách tới trường và hiện bản đồ vị trí phòng.
+        </p>
         <div className="form-actions">
           {editing && (
             <button type="button" className="btn secondary"
-              onClick={() => { setEditing(null); setForm({ name: '', address: '', rules: '', viewingHours: '' }) }}>
+              onClick={() => { setEditing(null); setForm({ name: '', address: '', rules: '', viewingHours: '', latitude: '', longitude: '' }) }}>
               Hủy sửa
             </button>
           )}
@@ -94,6 +170,8 @@ function AreasPage() {
                   <p className="tiny muted">
                     {area.address} · {area.roomCount} phòng
                     {area.viewingHours ? ` · Xem phòng: ${area.viewingHours}` : ''}
+                    {area.latitude != null && area.longitude != null
+                      ? ` · Tọa độ: ${area.latitude}, ${area.longitude}` : ''}
                   </p>
                   {area.rules && <p>{area.rules}</p>}
                 </div>
@@ -108,6 +186,8 @@ function AreasPage() {
                     setForm({
                       name: area.name, address: area.address,
                       rules: area.rules ?? '', viewingHours: area.viewingHours ?? '',
+                      latitude: area.latitude != null ? String(area.latitude) : '',
+                      longitude: area.longitude != null ? String(area.longitude) : '',
                     })
                   }}>Sửa khu trọ</button>
                 {area.status === 'ACTIVE' ? (
@@ -124,6 +204,54 @@ function AreasPage() {
                     }
                   }}>Xóa</button>
               </div>
+
+              <h3 className="gutter">Quản lý được giao khu này</h3>
+              <p className="tiny muted">
+                Quản lý chỉ ghi chỉ số, lập hóa đơn, thu tiền, xử lý sự cố và xem
+                thống kê trong khu được giao; không sửa giá thuê hay duyệt tin.
+              </p>
+              <div className="row gutter">
+                <button type="button" className="btn small secondary"
+                  onClick={() => void toggleManagers(area.id)}>
+                  {openManagers[area.id] ? 'Ẩn danh sách quản lý' : 'Xem quản lý của khu'}
+                </button>
+              </div>
+              {openManagers[area.id] && (
+                <div className="stack gutter">
+                  {(managers[area.id] ?? []).map((manager) => (
+                    <div key={manager.id} className="row between">
+                      <span>
+                        {manager.fullName || manager.managerName || 'Quản lý'}
+                        {manager.email ? ` · ${manager.email}` : ''}
+                      </span>
+                      <span className="row">
+                        <span className="status">Đang được giao</span>
+                        <button type="button" className="btn small danger"
+                          onClick={() => {
+                            if (window.confirm('Thu hồi quyền quản lý khu này?')) {
+                              void removeManager(area.id, manager)
+                            }
+                          }}>Thu hồi</button>
+                      </span>
+                    </div>
+                  ))}
+                  {(managers[area.id] ?? []).length === 0 && (
+                    <p className="muted">Khu này chưa giao cho quản lý nào.</p>
+                  )}
+                  <form className="row" onSubmit={(e) => {
+                    e.preventDefault()
+                    void assignManager(area.id)
+                  }}>
+                    <input aria-label={`Email quản lý cho khu ${area.name}`}
+                      type="email" required placeholder="Email tài khoản quản lý"
+                      style={{ maxWidth: 300 }}
+                      value={managerEmail[area.id] ?? ''}
+                      onChange={(e) => setManagerEmail((prev) => ({
+                        ...prev, [area.id]: e.target.value }))} />
+                    <button type="submit" className="btn small">Giao quản lý</button>
+                  </form>
+                </div>
+              )}
 
               <h3 className="gutter">Dịch vụ và đơn giá</h3>
               <div className="stack">

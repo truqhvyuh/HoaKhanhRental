@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import WorkspaceShell from '../../components/layout/WorkspaceShell'
 import Icon from '../../components/Icon'
 import { useBillingPage } from '../../../controllers/billing/useBillingPage'
-import { billingApi, type Invoice, type MeterReading } from '../../../models/api/billing/billingApi'
+import { billingApi, type Invoice, type MeterReading, type OnlinePaymentSimulation } from '../../../models/api/billing/billingApi'
 
 const money = (v: number | null | undefined) =>
   `${Number(v ?? 0).toLocaleString('vi-VN')} đ`
@@ -79,7 +79,10 @@ function BillingPage() {
   const [settleWater, setSettleWater] = useState('')
   const [deductionName, setDeductionName] = useState('')
   const [deductionAmount, setDeductionAmount] = useState('')
+  const [extendEndDate, setExtendEndDate] = useState('')
+  const [handoverNote, setHandoverNote] = useState('')
   const [tab, setTab] = useState<string | null>(null)
+  const [simulations, setSimulations] = useState<Record<number, OnlinePaymentSimulation>>({})
 
   if (!c.token) return null
 
@@ -112,6 +115,28 @@ function BillingPage() {
         paidAt: null, referenceNo: null,
         note: payNote[invoice.id] || null,
       }))
+  }
+
+  const simulatePayment = async (invoice: Invoice) => {
+    if (!c.token) return
+    await c.act('Đã tạo giao dịch thanh toán mô phỏng.', async () => {
+      const sim = await billingApi.simulateOnlinePayment(
+        c.token!, invoice.id, invoice.outstanding)
+      setSimulations((prev) => ({ ...prev, [invoice.id]: sim }))
+    })
+  }
+
+  const finishSimulation = async (invoice: Invoice, confirm: boolean) => {
+    const sim = simulations[invoice.id]
+    if (!c.token || !sim) return
+    await c.act(confirm
+      ? 'Giao dịch mô phỏng thành công. Đây là bản trình diễn, không thu tiền thật và không ghi nhận vào hóa đơn.'
+      : 'Đã hủy giao dịch mô phỏng.', async () => {
+      const done = confirm
+        ? await billingApi.confirmOnlinePayment(c.token!, sim.id)
+        : await billingApi.cancelOnlinePayment(c.token!, sim.id)
+      setSimulations((prev) => ({ ...prev, [invoice.id]: done }))
+    })
   }
 
   const tabs = manager
@@ -190,6 +215,62 @@ function BillingPage() {
               <div><span>Cách tính nước</span><strong>{c.selected.waterMode === 'METERED' ? 'Theo chỉ số đồng hồ' : `Khoán theo ${c.selected.occupantCount} người`}</strong></div>
             </div>
             <p className="tiny muted gutter">{c.selected.roomAddress} · {c.selected.tenantEmail}</p>
+          </section>
+
+          <section className="surface work-panel gutter">
+            <h2 className="panel-heading">Bàn giao và nhận phòng</h2>
+            <p>
+              Trạng thái:{' '}
+              <Status value={c.selected.handoverStatus} map={{
+                SCHEDULED: 'Chờ bàn giao', READY: 'Sẵn sàng nhận phòng',
+                RECEIVED: 'Đã xác nhận nhận phòng',
+                ISSUE_REPORTED: 'Người thuê đã báo vấn đề',
+              }} />
+            </p>
+            {c.selected.handoverNote && (
+              <p className="contact-message">{c.selected.handoverNote}</p>
+            )}
+            {manager && c.selected.tenancyStatus === 'ACTIVE'
+              && c.selected.handoverStatus !== 'RECEIVED' && (
+              <div className="row">
+                <div className="field">
+                  <label htmlFor="handover-note">Ghi chú bàn giao</label>
+                  <input id="handover-note" value={handoverNote}
+                    onChange={(e) => setHandoverNote(e.target.value)} />
+                </div>
+                <button type="button" className="btn" disabled={c.busy}
+                  onClick={() => void c.act('Đã thông báo phòng sẵn sàng bàn giao.', () =>
+                    billingApi.markHandoverReady(
+                      c.token!, c.selected!.tenancyId, handoverNote))}>
+                  Đánh dấu sẵn sàng bàn giao
+                </button>
+              </div>
+            )}
+            {!manager && c.selected.tenancyStatus === 'ACTIVE'
+              && ['READY', 'ISSUE_REPORTED'].includes(c.selected.handoverStatus) && (
+              <div className="stack">
+                <div className="field">
+                  <label htmlFor="handover-note">Ghi chú nhận phòng (nếu có)</label>
+                  <textarea id="handover-note" value={handoverNote}
+                    onChange={(e) => setHandoverNote(e.target.value)} />
+                </div>
+                <div className="row">
+                  <button type="button" className="btn" disabled={c.busy}
+                    onClick={() => void c.act('Đã xác nhận nhận phòng.', () =>
+                      billingApi.confirmRoomReceipt(
+                        c.token!, c.selected!.tenancyId, true, handoverNote))}>
+                    Xác nhận đã nhận phòng
+                  </button>
+                  <button type="button" className="btn secondary"
+                    disabled={c.busy || !handoverNote.trim()}
+                    onClick={() => void c.act('Đã gửi phản ánh về bàn giao phòng.', () =>
+                      billingApi.confirmRoomReceipt(
+                        c.token!, c.selected!.tenancyId, false, handoverNote))}>
+                    Báo vấn đề khi nhận phòng
+                  </button>
+                </div>
+              </div>
+            )}
           </section>
 
           <section className="billing-summary" aria-label="Tóm tắt hóa đơn">
@@ -363,6 +444,48 @@ function BillingPage() {
                           () => billingApi.cancelInvoice(c.token!, invoice.id))}>Hủy hóa đơn nháp</button>
                     </div>
                   )}
+                  {!manager && ['ISSUED', 'PARTIALLY_PAID'].includes(invoice.status)
+                    && invoice.outstanding > 0 && (
+                    <div className="billing-card gutter">
+                      <div className="row between">
+                        <span>Thanh toán trực tuyến</span>
+                        <span className="status neutral">Mô phỏng</span>
+                      </div>
+                      <p className="tiny muted">
+                        Bản trình diễn trạng thái giao dịch, không thu tiền
+                        thật và không ghi nhận thanh toán vào hóa đơn. Số tiền
+                        mô phỏng: {money(invoice.outstanding)}.
+                      </p>
+                      {!simulations[invoice.id] ? (
+                        <button className="btn small" type="button" disabled={c.busy}
+                          onClick={() => void simulatePayment(invoice)}>
+                          Tạo giao dịch mô phỏng
+                        </button>
+                      ) : simulations[invoice.id].status === 'PENDING_SIMULATION' ? (
+                        <div className="stack">
+                          <p className="tiny">
+                            Mã giao dịch mô phỏng: {simulations[invoice.id].providerRef}
+                          </p>
+                          <div className="row">
+                            <button className="btn small" type="button" disabled={c.busy}
+                              onClick={() => void finishSimulation(invoice, true)}>
+                              Xác nhận mô phỏng
+                            </button>
+                            <button className="btn danger small" type="button" disabled={c.busy}
+                              onClick={() => void finishSimulation(invoice, false)}>
+                              Hủy giao dịch
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <p className="notice">
+                          {simulations[invoice.id].status === 'SIMULATED_SUCCESS'
+                            ? 'Giao dịch mô phỏng thành công, không thu tiền thật.'
+                            : 'Giao dịch mô phỏng đã hủy.'}
+                        </p>
+                      )}
+                    </div>
+                  )}
                   {!manager && ['ISSUED', 'PARTIALLY_PAID', 'PAID'].includes(invoice.status) && (
                     <div className="billing-inline-form gutter">
                       <div className="field">
@@ -448,6 +571,33 @@ function BillingPage() {
                 <div><span>Số dư nộp thừa</span><strong>{money(c.debt.creditBalance)}</strong></div>
                 <div><span>Hóa đơn đang mở</span><strong>{c.debt.openInvoices.length}</strong></div>
               </div>
+            </section>
+          )}
+
+          {manager && c.selected.contractStatus === 'ACTIVE' && (
+            <section className="surface work-panel gutter">
+              <h2 className="panel-heading">Gia hạn hợp đồng</h2>
+              <form className="billing-form" onSubmit={(e) => {
+                e.preventDefault()
+                void c.act('Đã gia hạn hợp đồng thuê.',
+                  () => billingApi.extendContract(
+                    c.token!,
+                    c.selected!.contractId,
+                    extendEndDate,
+                  ))
+              }}>
+                <div className="field">
+                  <label htmlFor="extend-contract-end">Ngày kết thúc mới</label>
+                  <input id="extend-contract-end" type="date" required
+                    value={extendEndDate}
+                    onChange={(e) => setExtendEndDate(e.target.value)} />
+                </div>
+                <div className="billing-form-actions">
+                  <button type="submit" className="btn" disabled={c.busy}>
+                    Gia hạn hợp đồng
+                  </button>
+                </div>
+              </form>
             </section>
           )}
 

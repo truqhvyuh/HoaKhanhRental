@@ -16,7 +16,10 @@ public record LandlordRoomResponse(
         String moderationStatus,
         String occupancyStatus,
         String visibilityStatus,
-        Long rentalAreaId
+        Long rentalAreaId,
+        String roomNumber,
+        java.time.OffsetDateTime listingExpiresAt,
+        String removalReason
 ) {
     public static LandlordRoomResponse from(Room room) {
         return new LandlordRoomResponse(
@@ -31,7 +34,8 @@ public record LandlordRoomResponse(
                 room.getModerationStatus().name(),
                 room.getOccupancyStatus().name(),
                 room.getVisibilityStatus().name(),
-                room.getRentalAreaId()
+                room.getRentalAreaId(), room.getRoomNumber(),
+                room.getListingExpiresAt(), room.getRemovalReason()
         );
     }
 }

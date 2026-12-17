@@ -1,4 +1,13 @@
 
+export type UserRole = 'STUDENT' | 'LANDLORD' | 'ADMIN' | 'MANAGER'
+
+export function roleLabel(role: string) {
+  if (role === 'LANDLORD') return 'Chủ trọ'
+  if (role === 'ADMIN') return 'Quản trị viên'
+  if (role === 'MANAGER') return 'Quản lý'
+  return 'Sinh viên'
+}
+
 export interface LoginRequest {
   email: string
   password: string

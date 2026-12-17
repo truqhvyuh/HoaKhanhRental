@@ -5,6 +5,7 @@ import {
   getMyRoomByIdApi,
   updateRoomStatusApi,
   deleteMyRoomApi,
+  renewRoomApi,
   type LandlordRoom,
 } from '../../models/api/room/landlordRoomApi'
 
@@ -18,6 +19,7 @@ export function useLandlordRoomDetailController() {
   const [error, setError] = useState('')
   const [processing, setProcessing] = useState(false)
   const [actionError, setActionError] = useState('')
+  const [actionNotice, setActionNotice] = useState('')
 
   useEffect(() => {
     const roomId = Number(id)
@@ -74,7 +76,7 @@ export function useLandlordRoomDetailController() {
 
   async function changeStatus(
     visibilityStatus: 'VISIBLE' | 'HIDDEN',
-    occupancyStatus: 'AVAILABLE' | 'RENTED'
+    occupancyStatus: 'AVAILABLE' | 'RENTED' | 'MAINTENANCE'
   ) {
     if (!room || !token || processing) return
 
@@ -95,6 +97,21 @@ export function useLandlordRoomDetailController() {
           ? err.message
           : 'Không thể cập nhật trạng thái phòng.'
       )
+    } finally {
+      setProcessing(false)
+    }
+  }
+
+  async function renew() {
+    if (!room || !token || processing) return
+    setProcessing(true)
+    setActionError('')
+    setActionNotice('')
+    try {
+      setRoom(await renewRoomApi(room.id, token))
+      setActionNotice('Đã gia hạn tin đăng.')
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : 'Không thể gia hạn tin đăng.')
     } finally {
       setProcessing(false)
     }
@@ -133,7 +150,9 @@ export function useLandlordRoomDetailController() {
     error,
     processing,
     actionError,
+    actionNotice,
     changeStatus,
+    renew,
     handleDelete,
   }
 }

@@ -10,6 +10,7 @@ const initialFilters: RoomFilters = {
   maxPrice: '',
   minArea: '',
   maxArea: '',
+  maxDistanceKm: '',
   sort: 'newest',
 }
 
@@ -74,7 +75,11 @@ export function useHomeController() {
       ? Number(draft.maxArea)
       : null
 
-    const values = [minPrice, maxPrice, minArea, maxArea]
+    const maxDistanceKm = draft.maxDistanceKm
+      ? Number(draft.maxDistanceKm)
+      : null
+
+    const values = [minPrice, maxPrice, minArea, maxArea, maxDistanceKm]
 
     if (
       values.some(
@@ -83,7 +88,7 @@ export function useHomeController() {
           (!Number.isFinite(value) || value < 0)
       )
     ) {
-      window.alert('Giá và diện tích phải là số không âm.')
+      window.alert('Giá, diện tích và khoảng cách phải là số không âm.')
       return
     }
 
@@ -107,8 +112,9 @@ export function useHomeController() {
       return
     }
 
+    // Keep the previous list on screen while loading so the page
+    // height does not collapse and jump when filtering.
     setLoading(true)
-    setResult(null)
     setPage(0)
     setFilters({ ...draft })
   }
@@ -117,13 +123,11 @@ export function useHomeController() {
     setDraft({ ...initialFilters })
     setFilters({ ...initialFilters })
     setPage(0)
-    setResult(null)
     setLoading(true)
   }
 
   function changePage(nextPage: number) {
     setPage(nextPage)
-    setResult(null)
     setLoading(true)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
@@ -132,7 +136,6 @@ export function useHomeController() {
     setDraft((prev) => ({ ...prev, sort: value }))
     setFilters((prev) => ({ ...prev, sort: value }))
     setPage(0)
-    setResult(null)
     setLoading(true)
   }
 

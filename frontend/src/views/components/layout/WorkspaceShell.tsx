@@ -3,21 +3,23 @@ import { Link, NavLink } from 'react-router-dom'
 import { useAuth } from '../../../controllers/account/useAuth'
 import Icon from '../Icon'
 
-function roleLabel(role: string) {
-  if (role === 'LANDLORD') return 'Chủ trọ'
-  if (role === 'ADMIN') return 'Quản trị viên'
-  return 'Sinh viên'
-}
+import { roleLabel } from '../../../models/types/account/auth'
 
 function WorkspaceShell({ children }: { children: ReactNode }) {
   const { user, logout } = useAuth()
   if (!user) return <>{children}</>
   const isLandlord = user.role === 'LANDLORD'
   const isAdmin = user.role === 'ADMIN'
+  const isManager = user.role === 'MANAGER'
+  const link = (to: string, icon: string, label: string) => (
+    <NavLink key={to} to={to} className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+      <Icon name={icon} /> {label}
+    </NavLink>
+  )
   return (
     <div className="workspace">
       <aside className="work-sidebar">
-        <div className="side-label">{isAdmin ? 'QUẢN TRỊ' : isLandlord ? 'CHỦ TRỌ' : 'TÀI KHOẢN'}</div>
+        <div className="side-label">{isAdmin ? 'QUẢN TRỊ' : isLandlord ? 'CHỦ TRỌ' : isManager ? 'QUẢN LÝ' : 'TÀI KHOẢN'}</div>
         {isLandlord && (
           <>
             <NavLink to="/landlord" end className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
@@ -41,6 +43,23 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="receipt" /> Hóa đơn và thanh toán
             </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
+            </NavLink>
+            {link('/operating-expenses', 'receipt', 'Chi phí vận hành')}
+            {link('/messages', 'mail', 'Tin nhắn')}
+          </>
+        )}
+        {isManager && (
+          <>
+            {link('/billing', 'receipt', 'Hóa đơn và thanh toán')}
+            {link('/rental-operations', 'users', 'Quản lý cư trú')}
+            {link('/statistics', 'area', 'Thống kê và nhắc việc')}
+            {link('/operating-expenses', 'receipt', 'Chi phí vận hành')}
+            {link('/messages', 'mail', 'Tin nhắn')}
           </>
         )}
         {isAdmin && (
@@ -66,12 +85,31 @@ function WorkspaceShell({ children }: { children: ReactNode }) {
             <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
               <Icon name="receipt" /> Hóa đơn và thanh toán
             </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
+            </NavLink>
+            {link('/operating-expenses', 'receipt', 'Chi phí vận hành')}
+            {link('/messages', 'mail', 'Tin nhắn')}
+            {link('/admin/login-logs', 'clock', 'Nhật ký đăng nhập')}
           </>
         )}
-        {!isLandlord && !isAdmin && (
-          <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
-            <Icon name="receipt" /> Hóa đơn của tôi
-          </NavLink>
+        {!isLandlord && !isAdmin && !isManager && (
+          <>
+            <NavLink to="/billing" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="receipt" /> Hóa đơn của tôi
+            </NavLink>
+            <NavLink to="/reservations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="clock" /> Giữ phòng và đặt cọc
+            </NavLink>
+            <NavLink to="/rental-operations" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
+              <Icon name="users" /> Quản lý cư trú
+            </NavLink>
+            {link('/messages', 'mail', 'Tin nhắn')}
+            {link('/reviews', 'check', 'Đánh giá sau lượt thuê')}
+          </>
         )}
         <NavLink to="/favorites" className={({ isActive }) => 'side-link' + (isActive ? ' active' : '')}>
           <Icon name="heart" /> Phòng đã lưu

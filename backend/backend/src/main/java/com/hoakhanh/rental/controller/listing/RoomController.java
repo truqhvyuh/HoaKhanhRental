@@ -33,7 +33,8 @@ public class RoomController {
             @RequestParam(required = false) BigDecimal maxArea,
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @RequestParam(defaultValue = "newest") String sort
+            @RequestParam(defaultValue = "newest") String sort,
+            @RequestParam(required = false) Double maxDistanceKm
     ) {
         return roomService.searchRooms(
                 keyword,
@@ -44,7 +45,8 @@ public class RoomController {
                 maxArea,
                 page,
                 size,
-                sort
+                sort,
+                maxDistanceKm
         );
     }
 

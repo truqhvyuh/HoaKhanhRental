@@ -13,8 +13,24 @@ function moderation(status: string) {
   return { label: status, cls: 'status neutral' }
 }
 
+function occupancyLabel(status: string) {
+  if (status === 'AVAILABLE') return 'Còn phòng'
+  if (status === 'RENTED') return 'Đã có người thuê'
+  if (status === 'MAINTENANCE') return 'Đang bảo trì'
+  return status
+}
+function expiryInfo(value?: string | null) {
+  if (!value) return null
+  const date = new Date(value)
+  const days = Math.ceil((date.getTime() - Date.now()) / 86400000)
+  const text = new Intl.DateTimeFormat('vi-VN', {
+    dateStyle: 'medium', timeStyle: 'short',
+  }).format(date)
+  return { text, soon: days <= 3, expired: days < 0 }
+}
+
 function LandlordRoomDetailPage() {
-  const { token, room, loading, error, processing, actionError, changeStatus, handleDelete } =
+  const { token, room, loading, error, processing, actionError, actionNotice, changeStatus, renew, handleDelete } =
     useLandlordRoomDetailController()
   const amenityAssign = useAssignAmenities(room?.id ?? null)
   return (
@@ -61,7 +77,19 @@ function LandlordRoomDetailPage() {
                   </div>
                   <div>
                     <span className="label">Tình trạng phòng</span>
-                    <strong>{room.occupancyStatus === 'AVAILABLE' ? 'Còn phòng' : 'Đã có người thuê'}</strong>
+                    <strong>{occupancyLabel(room.occupancyStatus)}</strong>
+                  </div>
+                  <div>
+                    <span className="label">Hạn tin đăng</span>
+                    <strong>
+                      {expiryInfo(room.listingExpiresAt)?.text || 'Chưa có hạn tin'}
+                    </strong>
+                    {expiryInfo(room.listingExpiresAt)?.soon && (
+                      <span className="status pending">
+                        {expiryInfo(room.listingExpiresAt)?.expired
+                          ? 'Đã hết hạn' : 'Sắp hết hạn'}
+                      </span>
+                    )}
                   </div>
                   <div>
                     <span className="label">Trạng thái hiển thị</span>
@@ -111,6 +139,7 @@ function LandlordRoomDetailPage() {
             <aside className="surface work-panel actions-panel">
               <h2>Quản lý tin đăng</h2>
               {actionError && <div className="alert error" role="alert">{actionError}</div>}
+              {actionNotice && <div className="alert success" role="status">{actionNotice}</div>}
               <Link to="/landlord" className="btn secondary">
                 <Icon name="back" /> Danh sách phòng
               </Link>
@@ -120,7 +149,7 @@ function LandlordRoomDetailPage() {
               <button type="button" className="btn secondary" disabled={processing}
                 onClick={() => changeStatus(
                   room.visibilityStatus === 'VISIBLE' ? 'HIDDEN' : 'VISIBLE',
-                  room.occupancyStatus as 'AVAILABLE' | 'RENTED',
+                  room.occupancyStatus as 'AVAILABLE' | 'RENTED' | 'MAINTENANCE',
                 )}>
                 {room.visibilityStatus === 'VISIBLE' ? 'Ẩn tin đăng' : 'Hiện tin đăng'}
               </button>
@@ -132,6 +161,21 @@ function LandlordRoomDetailPage() {
                 {room.occupancyStatus === 'AVAILABLE'
                   ? 'Đánh dấu đã có người thuê'
                   : 'Đánh dấu còn phòng'}
+              </button>
+              {room.occupancyStatus !== 'MAINTENANCE' ? (
+                <button type="button" className="btn secondary" disabled={processing}
+                  onClick={() => changeStatus(
+                    room.visibilityStatus as 'VISIBLE' | 'HIDDEN',
+                    'MAINTENANCE',
+                  )}>
+                  Đánh dấu đang bảo trì
+                </button>
+              ) : (
+                <span className="status pending">Đang bảo trì</span>
+              )}
+              <button type="button" className="btn secondary" disabled={processing}
+                onClick={() => void renew()}>
+                <Icon name="clock" /> Gia hạn tin
               </button>
               <button type="button" className="btn danger" disabled={processing} onClick={handleDelete}>
                 {processing ? 'Đang xử lý...' : 'Xóa phòng'}

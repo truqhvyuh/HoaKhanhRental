@@ -67,6 +67,18 @@ public class Room {
     @Column(name = "deleted_at")
     private OffsetDateTime deletedAt;
 
+    @Column(name = "room_number", length = 50)
+    private String roomNumber;
+
+    @Column(name = "listing_expires_at")
+    private OffsetDateTime listingExpiresAt;
+
+    @Column(name = "removed_at")
+    private OffsetDateTime removedAt;
+
+    @Column(name = "removal_reason", columnDefinition = "TEXT")
+    private String removalReason;
+
     public Room() {
     }
 
@@ -180,6 +192,14 @@ public class Room {
     public Long getRentalAreaId() { return rentalAreaId; }
     public void setRentalAreaId(Long rentalAreaId) { this.rentalAreaId = rentalAreaId; }
 
+    public String getRoomNumber() { return roomNumber; }
+    public void setRoomNumber(String v) { roomNumber = v; }
+    public OffsetDateTime getListingExpiresAt() { return listingExpiresAt; }
+    public void setListingExpiresAt(OffsetDateTime v) { listingExpiresAt = v; }
+    public OffsetDateTime getRemovedAt() { return removedAt; }
+    public void setRemovedAt(OffsetDateTime v) { removedAt = v; }
+    public String getRemovalReason() { return removalReason; }
+    public void setRemovalReason(String v) { removalReason = v; }
     public OffsetDateTime getCreatedAt() {
         return createdAt;
     }

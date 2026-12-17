@@ -39,6 +39,8 @@ public class RentalArea {
 
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
+    private Double latitude;
+    private Double longitude;
 
     public Long getId() { return id; }
     public User getLandlord() { return landlord; }
@@ -53,6 +55,10 @@ public class RentalArea {
     public void setViewingHours(String viewingHours) { this.viewingHours = viewingHours; }
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }
+    public Double getLatitude() { return latitude; }
+    public void setLatitude(Double v) { latitude = v; }
+    public Double getLongitude() { return longitude; }
+    public void setLongitude(Double v) { longitude = v; }
     public OffsetDateTime getCreatedAt() { return createdAt; }
     public void setCreatedAt(OffsetDateTime createdAt) { this.createdAt = createdAt; }
     public OffsetDateTime getUpdatedAt() { return updatedAt; }

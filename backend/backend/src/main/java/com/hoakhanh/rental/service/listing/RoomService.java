@@ -15,6 +15,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.*;
+import java.time.OffsetDateTime;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -26,9 +29,34 @@ import static org.springframework.http.HttpStatus.NOT_FOUND;
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final JdbcTemplate jdbc;
+    static final double UNI_LAT = 16.0738;
+    static final double UNI_LNG = 108.1499;
 
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, JdbcTemplate jdbc) {
         this.roomRepository = roomRepository;
+        this.jdbc = jdbc;
+    }
+
+    public RoomResponse toResponse(Room room) {
+        Double lat = null, lng = null, dist = null;
+        {
+            var rows = room.getRentalAreaId() != null
+                ? jdbc.queryForList("SELECT latitude, longitude FROM rental_areas WHERE id=?", room.getRentalAreaId())
+                : jdbc.queryForList("SELECT latitude, longitude FROM rooms WHERE id=?", room.getId());
+            if (!rows.isEmpty() && rows.get(0).get("latitude") != null) {
+                lat = ((Number) rows.get(0).get("latitude")).doubleValue();
+                lng = ((Number) rows.get(0).get("longitude")).doubleValue();
+                double dLat = Math.toRadians(lat - UNI_LAT);
+                double dLng = Math.toRadians(lng - UNI_LNG);
+                double a = Math.sin(dLat/2)*Math.sin(dLat/2) + Math.cos(Math.toRadians(UNI_LAT))*Math.cos(Math.toRadians(lat))*Math.sin(dLng/2)*Math.sin(dLng/2);
+                dist = Math.round(6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a)) * 10.0) / 10.0;
+            }
+        }
+        var rating = jdbc.queryForMap("SELECT COALESCE(AVG(rating),0) avg_rating, count(*) cnt FROM room_reviews WHERE room_id=?", room.getId());
+        double avg = ((Number) rating.get("avg_rating")).doubleValue();
+        long cnt = ((Number) rating.get("cnt")).longValue();
+        return new RoomResponse(room.getId(), room.getTitle(), room.getDescription(), room.getAddress(), room.getAreaName(), room.getPrice(), room.getAreaSqm(), room.getMaxOccupants(), dist, room.getListingExpiresAt(), cnt == 0 ? null : Math.round(avg*10.0)/10.0, cnt, lat, lng);
     }
 
     @Transactional(readOnly = true)
@@ -42,6 +70,13 @@ public class RoomService {
             int page,
             int size,
             String sort
+    ) { return searchRooms(keyword, area, minPrice, maxPrice, minArea, maxArea, page, size, sort, null); }
+
+    @Transactional(readOnly = true)
+    public RoomPageResponse searchRooms(
+            String keyword, String area, BigDecimal minPrice, BigDecimal maxPrice,
+            BigDecimal minArea, BigDecimal maxArea, int page, int size, String sort,
+            Double maxDistanceKm
     ) {
 
         // 1. Kiem tra phan trang
@@ -65,11 +100,11 @@ public class RoomService {
         // 3. Sap xep
         Sort sorting = buildSort(sort);
 
-        Pageable pageable = PageRequest.of(
-                page,
-                size,
-                sorting
-        );
+        boolean byRating = "rating".equals(sort);
+        boolean byDistance = "distance".equals(sort) || maxDistanceKm != null;
+        boolean inMemory = byDistance || byRating;
+        Pageable pageable = inMemory ? PageRequest.of(0, 1000, Sort.by(Sort.Direction.DESC, "createdAt"))
+                : PageRequest.of(page, size, sorting);
 
         // 4. Giu nguyen bo loc tim kiem cu
         var specification = RoomSpecification.search(
@@ -103,10 +138,10 @@ public class RoomService {
                                 OccupancyStatus.AVAILABLE
                         ),
 
-                        // Phong chua bi xoa mem
-                        cb.isNull(
-                                root.get("deletedAt")
-                        )
+                        cb.isNull(root.get("deletedAt")),
+                        cb.or(cb.isNull(root.get("listingExpiresAt")),
+                              cb.greaterThan(root.get("listingExpiresAt"), OffsetDateTime.now())),
+                        cb.isNull(root.get("removedAt"))
                 )
         );
 
@@ -116,29 +151,21 @@ public class RoomService {
                 pageable
         );
 
-        // 7. Chuyen du lieu sang DTO
-        Page<RoomResponse> responsePage = roomPage.map(
-                room -> new RoomResponse(
-                        room.getId(),
-                        room.getTitle(),
-                        room.getDescription(),
-                        room.getAddress(),
-                        room.getAreaName(),
-                        room.getPrice(),
-                        room.getAreaSqm(),
-                        room.getMaxOccupants()
-                )
-        );
-
-        return new RoomPageResponse(
-                responsePage.getContent(),
-                responsePage.getNumber(),
-                responsePage.getSize(),
-                responsePage.getTotalElements(),
-                responsePage.getTotalPages(),
-                responsePage.isFirst(),
-                responsePage.isLast()
-        );
+        List<RoomResponse> all = roomPage.getContent().stream().map(this::toResponse).toList();
+        if (maxDistanceKm != null) all = all.stream().filter(r -> r.distanceKm() != null && r.distanceKm() <= maxDistanceKm).toList();
+        if ("distance".equals(sort)) all = all.stream().sorted(Comparator.comparing(RoomResponse::distanceKm, Comparator.nullsLast(Double::compareTo))).toList();
+        if (byRating) all = all.stream().sorted(
+                Comparator.comparing(RoomResponse::averageRating, Comparator.nullsLast(Comparator.reverseOrder()))
+                        .thenComparing(Comparator.comparingLong(RoomResponse::reviewCount).reversed())
+                        .thenComparing(Comparator.comparingLong(RoomResponse::id).reversed())
+        ).toList();
+        if (inMemory) {
+            int from = Math.min(page * size, all.size());
+            int to = Math.min(from + size, all.size());
+            int totalPages = all.isEmpty() ? 0 : (int) Math.ceil((double) all.size() / size);
+            return new RoomPageResponse(all.subList(from, to), page, size, all.size(), totalPages, page == 0, page + 1 >= totalPages);
+        }
+        return new RoomPageResponse(all, roomPage.getNumber(), roomPage.getSize(), roomPage.getTotalElements(), roomPage.getTotalPages(), roomPage.isFirst(), roomPage.isLast());
     }
 
     private Sort buildSort(String sort) {
@@ -174,6 +201,8 @@ public class RoomService {
                             Sort.Direction.ASC,
                             "areaSqm"
                     );
+
+            case "distance", "rating" -> Sort.by(Sort.Direction.DESC, "createdAt");
 
             case "area_desc" ->
                     Sort.by(
@@ -256,15 +285,6 @@ public class RoomService {
             );
         }
 
-        return new RoomResponse(
-                room.getId(),
-                room.getTitle(),
-                room.getDescription(),
-                room.getAddress(),
-                room.getAreaName(),
-                room.getPrice(),
-                room.getAreaSqm(),
-                room.getMaxOccupants()
-        );
+        return toResponse(room);
     }
 }
