@@ -10,11 +10,14 @@ public final class AreaDtos {
             @NotBlank @Size(max = 150) String name,
             @NotBlank @Size(max = 255) String address,
             String rules,
-            @Size(max = 100) String viewingHours
+            @Size(max = 100) String viewingHours,
+            Double latitude,
+            Double longitude
     ) {}
 
     public record Item(
             Long id, Long landlordId, String name, String address,
-            String rules, String viewingHours, String status, long roomCount
+            String rules, String viewingHours, String status, long roomCount,
+            Double latitude, Double longitude
     ) {}
 }

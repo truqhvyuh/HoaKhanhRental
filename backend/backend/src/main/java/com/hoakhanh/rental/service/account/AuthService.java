@@ -27,16 +27,19 @@ public class AuthService {
     private final JwtService jwtService;
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAuditService loginAudit;
 
 
     public AuthService(
             UserRepository userRepository,
             PasswordEncoder passwordEncoder,
-            JwtService jwtService
+            JwtService jwtService,
+            LoginAuditService loginAudit
     ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtService = jwtService;
+        this.loginAudit = loginAudit;
     }
 
 
@@ -100,19 +103,26 @@ public class AuthService {
         );
     }
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponse login(LoginRequest request) {
 
         String email = request.email()
                 .trim()
                 .toLowerCase(Locale.ROOT);
 
-        User user = userRepository
-                .findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.UNAUTHORIZED,
-                        "Email hoac mat khau khong dung"
-                ));
+        var found = userRepository.findByEmailIgnoreCase(email);
+        if (found.isEmpty()) {
+            loginAudit.record(null, email, false, "UNKNOWN_EMAIL");
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,
+                    "Email hoặc mật khẩu không đúng");
+        }
+        User user = found.get();
+        var lockedUntil = loginAudit.lockedUntil(user.getId());
+        if (lockedUntil != null && lockedUntil.isAfter(java.time.OffsetDateTime.now())) {
+            loginAudit.record(user.getId(), email, false, "TEMPORARILY_LOCKED");
+            throw new ResponseStatusException(HttpStatus.LOCKED,
+                    "Tài khoản tạm khóa 15 phút do đăng nhập sai nhiều lần");
+        }
 
         if (!user.isActive()) {
             throw new ResponseStatusException(
@@ -127,11 +137,17 @@ public class AuthService {
         );
 
         if (!passwordMatches) {
+            int failures = loginAudit.recordFailure(user.getId());
+            loginAudit.record(user.getId(), email, false,
+                    failures >= 5 ? "WRONG_PASSWORD_LOCKED" : "WRONG_PASSWORD");
             throw new ResponseStatusException(
-                    HttpStatus.UNAUTHORIZED,
-                    "Email hoac mat khau khong dung"
-            );
+                    failures >= 5 ? HttpStatus.LOCKED : HttpStatus.UNAUTHORIZED,
+                    failures >= 5
+                        ? "Tài khoản tạm khóa 15 phút do đăng nhập sai 5 lần"
+                        : "Email hoặc mật khẩu không đúng");
         }
+        loginAudit.reset(user.getId());
+        loginAudit.record(user.getId(), email, true, "SUCCESS");
 
         String token = jwtService.generateToken(user);
 

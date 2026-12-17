@@ -21,6 +21,9 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.core.JdbcTemplate;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -38,6 +41,7 @@ public class StatisticsService {
     private final CurrentUserService currentUser;
     private final ContractRepository contractRepository;
     private final InvoiceRepository invoiceRepository;
+    private final JdbcTemplate jdbc;
 
     public StatisticsService(RoomRepository roomRepository,
                              ListingReportRepository reportRepository,
@@ -45,7 +49,8 @@ public class StatisticsService {
                              UserRepository userRepository,
                              CurrentUserService currentUser,
                              ContractRepository contractRepository,
-                             InvoiceRepository invoiceRepository) {
+                             InvoiceRepository invoiceRepository,
+                             JdbcTemplate jdbc) {
         this.roomRepository = roomRepository;
         this.reportRepository = reportRepository;
         this.verificationRepository = verificationRepository;
@@ -53,10 +58,21 @@ public class StatisticsService {
         this.currentUser = currentUser;
         this.contractRepository = contractRepository;
         this.invoiceRepository = invoiceRepository;
+        this.jdbc = jdbc;
     }
 
+    private Set<Long> managerAreaIds(User user) {
+        return jdbc.queryForList("SELECT area_id FROM area_managers WHERE manager_id=? AND active=TRUE", Long.class, user.getId())
+                .stream().collect(Collectors.toSet());
+    }
     private boolean inScope(User user, Long landlordId) {
         return user.getRole() == Role.ADMIN || landlordId.equals(user.getId());
+    }
+    private boolean roomInScope(User user, Room room) {
+        if (user.getRole() == Role.ADMIN) return true;
+        if (user.getRole() == Role.LANDLORD) return room.getLandlord().getId().equals(user.getId());
+        if (user.getRole() == Role.MANAGER) return room.getRentalAreaId() != null && managerAreaIds(user).contains(room.getRentalAreaId());
+        return false;
     }
 
     private List<Room> scopedRooms(User user) {
@@ -66,6 +82,10 @@ public class StatisticsService {
         if (user.getRole() == Role.LANDLORD) {
             return roomRepository
                     .findByLandlord_IdAndDeletedAtIsNullOrderByCreatedAtDesc(user.getId());
+        }
+        if (user.getRole() == Role.MANAGER) {
+            return roomRepository.findByDeletedAtIsNullOrderByCreatedAtDesc().stream()
+                    .filter(r -> roomInScope(user, r)).toList();
         }
         throw new ResponseStatusException(HttpStatus.FORBIDDEN,
                 "Tài khoản không có quyền xem thống kê");
@@ -95,7 +115,7 @@ public class StatisticsService {
                     .setScale(1, RoundingMode.HALF_UP).doubleValue();
         BigDecimal contractRent = contractRepository.findAll().stream()
                 .filter(c -> c.getStatus() == ContractStatus.ACTIVE)
-                .filter(c -> inScope(user, c.getRoom().getLandlord().getId()))
+                .filter(c -> roomInScope(user, c.getRoom()))
                 .map(c -> c.getMonthlyRent())
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal expectedRent = contractRent.signum() > 0 ? contractRent
@@ -106,13 +126,21 @@ public class StatisticsService {
                 .filter(r -> r.getOccupancyStatus() == OccupancyStatus.AVAILABLE
                         && r.getModerationStatus() == ModerationStatus.APPROVED)
                 .map(Room::getPrice).reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal expenses = jdbc.queryForObject(
+            "SELECT COALESCE(SUM(amount),0) FROM operating_expenses e WHERE date_trunc('month', expense_month)=date_trunc('month', CURRENT_DATE) AND (" +
+            (user.getRole() == Role.ADMIN ? "TRUE" : user.getRole() == Role.LANDLORD
+                ? "EXISTS (SELECT 1 FROM rental_areas a WHERE a.id=e.area_id AND a.landlord_id=" + user.getId() + ")"
+                : "EXISTS (SELECT 1 FROM area_managers am WHERE am.area_id=e.area_id AND am.manager_id=" + user.getId() + " AND am.active=TRUE)") + ")",
+            BigDecimal.class);
+        if (expenses == null) expenses = BigDecimal.ZERO;
         return new StatisticsDtos.Statistics(scope(user), rooms.size(),
                 available, rented, pending, draft, hidden, occupancy,
                 expectedRent, availableRent,
                 "Khoản thu dự kiến tính theo tiền thuê tháng trong hợp đồng đang "
                         + "hoạt động; nếu chưa có hợp đồng thì tính theo giá phòng đang "
                         + "có người thuê. Đây là khoản dự kiến mỗi tháng, không phải số "
-                        + "tiền đã thu thực tế và không gồm điện nước, tiền cọc hay chi phí khác.");
+                        + "tiền đã thu thực tế. Lợi nhuận ước tính bằng khoản thu dự kiến trừ chi phí vận hành tháng này.",
+                expenses, expectedRent.subtract(expenses));
     }
 
     @Transactional(readOnly = true)
@@ -138,7 +166,7 @@ public class StatisticsService {
                     .filter(u -> !verificationRepository
                             .existsByLandlord_IdAndStatus(u.getId(), "APPROVED"))
                     .count();
-        } else if (!verificationRepository
+        } else if (user.getRole() == Role.LANDLORD && !verificationRepository
                 .existsByLandlord_IdAndStatus(user.getId(), "APPROVED")) {
             unverified = 1;
         }

@@ -23,6 +23,7 @@ import java.time.OffsetDateTime;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -32,17 +33,20 @@ public class LandlordRoomService {
     private final UserRepository userRepository;
     private final RentalAreaRepository rentalAreaRepository;
     private final VerificationService verificationService;
+    private final JdbcTemplate jdbc;
 
     public LandlordRoomService(
             RoomRepository roomRepository,
             UserRepository userRepository,
             RentalAreaRepository rentalAreaRepository,
-            VerificationService verificationService
+            VerificationService verificationService,
+            JdbcTemplate jdbc
     ) {
         this.roomRepository = roomRepository;
         this.userRepository = userRepository;
         this.rentalAreaRepository = rentalAreaRepository;
         this.verificationService = verificationService;
+        this.jdbc = jdbc;
     }
 
     private Long validateArea(Long rentalAreaId, Long landlordId) {
@@ -57,6 +61,12 @@ public class LandlordRoomService {
                     HttpStatus.BAD_REQUEST, "Khu trọ không thuộc về bạn");
         }
         return rentalAreaId;
+    }
+
+    private void validateRoomNumber(Long areaId, String roomNumber, Long excludeRoomId) {
+        if (areaId == null || roomNumber == null || roomNumber.isBlank()) return;
+        Long count = jdbc.queryForObject("SELECT count(*) FROM rooms WHERE rental_area_id=? AND lower(room_number)=lower(?) AND deleted_at IS NULL AND (?::bigint IS NULL OR id<>?::bigint)", Long.class, areaId, roomNumber.trim(), excludeRoomId, excludeRoomId);
+        if (count != null && count > 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "Số phòng đã tồn tại trong khu trọ");
     }
 
     @Transactional
@@ -124,6 +134,8 @@ public class LandlordRoomService {
                         : ModerationStatus.DRAFT
         );
         room.setRentalAreaId(validateArea(request.rentalAreaId(), landlord.getId()));
+        validateRoomNumber(room.getRentalAreaId(), request.roomNumber(), null);
+        room.setRoomNumber(request.roomNumber() == null ? null : request.roomNumber().trim());
 
         room.setOccupancyStatus(
                 OccupancyStatus.AVAILABLE
@@ -197,6 +209,9 @@ public class LandlordRoomService {
         room.setMaxOccupants(request.maxOccupants());
         room.setDescription(request.description());
         room.setRentalAreaId(validateArea(request.rentalAreaId(), landlord.getId()));
+        validateRoomNumber(room.getRentalAreaId(), request.roomNumber(), room.getId());
+        room.setRoomNumber(request.roomNumber() == null ? null : request.roomNumber().trim());
+        if (room.getModerationStatus() == ModerationStatus.REMOVED) throw new ResponseStatusException(HttpStatus.CONFLICT, "Tin đã bị gỡ vi phạm, không thể khôi phục");
 
         // Nội dung thay đổi phải được duyệt lại.
         // Chu tro chua xac minh thi tin van o dang nhap.

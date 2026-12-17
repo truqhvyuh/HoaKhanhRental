@@ -13,7 +13,9 @@ public final class StatisticsDtos {
             double occupancyRatePercent,
             BigDecimal expectedMonthlyRent,
             BigDecimal availableMonthlyRent,
-            String moneyBasisNote
+            String moneyBasisNote,
+            BigDecimal operatingExpenses,
+            BigDecimal estimatedProfit
     ) {}
 
     public record ReminderItem(

@@ -8,6 +8,12 @@ export interface Room {
   price: number
   areaSqm: number
   maxOccupants: number
+  distanceKm?: number | null
+  listingExpiresAt?: string | null
+  averageRating?: number | null
+  reviewCount?: number | null
+  latitude?: number | null
+  longitude?: number | null
 }
 
 export interface RoomPage {
@@ -27,5 +33,6 @@ export interface RoomFilters {
   maxPrice: string
   minArea: string
   maxArea: string
+  maxDistanceKm: string
   sort: string
 }

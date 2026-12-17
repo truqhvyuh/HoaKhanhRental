@@ -5,5 +5,6 @@ public enum ModerationStatus {
     DRAFT,
     PENDING,
     APPROVED,
-    REJECTED
+    REJECTED,
+    REMOVED
 }

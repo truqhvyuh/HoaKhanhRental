@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 /**
  * Kiem tra quyen cho nhom chuc nang hoa don / thanh toan.
@@ -21,11 +22,14 @@ public class BillingAccess {
 
     private final UserRepository userRepository;
     private final TenancyRepository tenancyRepository;
+    private final JdbcTemplate jdbc;
 
     public BillingAccess(UserRepository userRepository,
-                         TenancyRepository tenancyRepository) {
+                         TenancyRepository tenancyRepository,
+                         JdbcTemplate jdbc) {
         this.userRepository = userRepository;
         this.tenancyRepository = tenancyRepository;
+        this.jdbc = jdbc;
     }
 
     public User currentUser(Jwt jwt) {
@@ -54,8 +58,13 @@ public class BillingAccess {
         if (user.getRole() == Role.ADMIN) {
             return true;
         }
-        return user.getRole() == Role.LANDLORD
-                && tenancy.getRoom().getLandlord().getId().equals(user.getId());
+        if (user.getRole() == Role.LANDLORD
+                && tenancy.getRoom().getLandlord().getId().equals(user.getId())) return true;
+        if (user.getRole() == Role.MANAGER && tenancy.getRoom().getRentalAreaId() != null) {
+            Long n = jdbc.queryForObject("SELECT count(*) FROM area_managers WHERE area_id=? AND manager_id=? AND active=TRUE", Long.class, tenancy.getRoom().getRentalAreaId(), user.getId());
+            return n != null && n > 0;
+        }
+        return false;
     }
 
     public boolean isTenantOf(User user, Tenancy tenancy) {
@@ -94,7 +103,7 @@ public class BillingAccess {
     }
 
     public void requireManagerRole(User user) {
-        if (user.getRole() != Role.LANDLORD && user.getRole() != Role.ADMIN) {
+        if (user.getRole() != Role.LANDLORD && user.getRole() != Role.ADMIN && user.getRole() != Role.MANAGER) {
             throw new ResponseStatusException(
                     HttpStatus.FORBIDDEN, "Landlord or admin access required");
         }

@@ -41,6 +41,18 @@ function StatisticsPage() {
               <span>Giá trị phòng còn trống mỗi tháng</span>
               <strong>{money(s.availableMonthlyRent)}</strong>
             </div>
+            {(s.operatingExpenses ?? o?.operatingExpenses) != null && (
+              <div>
+                <span>Chi phí vận hành</span>
+                <strong>{money((s.operatingExpenses ?? o?.operatingExpenses)!)}</strong>
+              </div>
+            )}
+            {(s.estimatedProfit ?? o?.estimatedProfit) != null && (
+              <div>
+                <span>Lợi nhuận dự kiến</span>
+                <strong>{money((s.estimatedProfit ?? o?.estimatedProfit)!)}</strong>
+              </div>
+            )}
           </div>
           <div className="notice">{s.moneyBasisNote}</div>
         </section>

@@ -68,6 +68,11 @@ public class SecurityConfig {
                                 "/contact-requests",
                                 "/notifications",
                                 "/billing",
+                                "/reservations",
+                                "/rental-operations",
+                                "/messages",
+                                "/reviews",
+                                "/operating-expenses",
                                 "/login",
                                 "/register",
                                 "/profile"
@@ -97,6 +102,8 @@ public class SecurityConfig {
                                 HttpMethod.GET,
                                 "/api/v1/rooms/*/photos",
                                 "/api/v1/rooms/*/amenities",
+                                "/api/v1/rooms/*/reviews",
+                                "/api/v1/rooms/*/estimate",
                                 "/api/v1/amenities",
                                 "/uploads/rooms/**"
                         ).permitAll()

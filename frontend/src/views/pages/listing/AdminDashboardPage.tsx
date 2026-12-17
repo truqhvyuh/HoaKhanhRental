@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useAdminDashboardController } from '../../../controllers/listing/useAdminDashboardController'
 import { usePublicRoomPhotosController } from '../../../controllers/listing/usePublicRoomPhotosController'
 import WorkspaceShell from '../../components/layout/WorkspaceShell'
@@ -15,8 +16,9 @@ function RoomThumb({ roomId }: { roomId: number }) {
 }
 
 function AdminDashboardPage() {
-  const { rooms, loading, error, processingId, handleModeration } =
+  const { rooms, loading, error, notice, processingId, handleModeration, handleRemove } =
     useAdminDashboardController()
+  const [removeReasons, setRemoveReasons] = useState<Record<number, string>>({})
   return (
     <WorkspaceShell>
       <div className="work-heading">
@@ -31,6 +33,7 @@ function AdminDashboardPage() {
       </div>
       {loading && <p className="loading-note">Đang tải danh sách...</p>}
       {error && <div className="alert error" role="alert">{error}</div>}
+      {notice && <div className="alert success" role="status">{notice}</div>}
       {!loading && !error && rooms.length === 0 && (
         <div className="empty-state">
           <Icon name="check" />
@@ -69,6 +72,18 @@ function AdminDashboardPage() {
               <button type="button" className="btn danger" disabled={processingId !== null}
                 onClick={() => handleModeration(room.id, 'reject')}>
                 <Icon name="x" /> Từ chối
+              </button>
+              <div className="field">
+                <label htmlFor={`remove-reason-${room.id}`}>Lý do gỡ tin vi phạm</label>
+                <input id={`remove-reason-${room.id}`}
+                  placeholder="Ví dụ: Thông tin sai sự thật"
+                  value={removeReasons[room.id] ?? ''}
+                  onChange={(e) => setRemoveReasons({
+                    ...removeReasons, [room.id]: e.target.value })} />
+              </div>
+              <button type="button" className="btn danger" disabled={processingId !== null}
+                onClick={() => void handleRemove(room.id, removeReasons[room.id] ?? '')}>
+                <Icon name="x" /> Gỡ tin vi phạm
               </button>
             </div>
           </article>

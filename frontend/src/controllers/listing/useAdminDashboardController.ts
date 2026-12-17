@@ -4,6 +4,7 @@ import {
   getPendingRoomsApi,
   approveRoomApi,
   rejectRoomApi,
+  removeRoomApi,
   type AdminRoom,
 } from '../../models/api/listing/adminRoomApi'
 
@@ -14,6 +15,7 @@ export function useAdminDashboardController() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [processingId, setProcessingId] = useState<number | null>(null)
+  const [notice, setNotice] = useState('')
 
   useEffect(() => {
     let cancelled = false
@@ -93,5 +95,30 @@ export function useAdminDashboardController() {
     }
   }
 
-  return { rooms, loading, error, processingId, handleModeration }
+  async function handleRemove(roomId: number, reason: string) {
+    if (!token || processingId !== null) return false
+    if (!reason.trim()) {
+      setError('Vui lòng nhập lý do gỡ tin vi phạm.')
+      return false
+    }
+    const confirmed = window.confirm(
+      'Gỡ tin đăng này khỏi hệ thống vì vi phạm? Chủ trọ sẽ nhận được lý do gỡ tin.')
+    if (!confirmed) return false
+    setProcessingId(roomId)
+    setError('')
+    setNotice('')
+    try {
+      await removeRoomApi(roomId, token, reason.trim())
+      setRooms((previous) => previous.filter((room) => room.id !== roomId))
+      setNotice('Đã gỡ tin vi phạm.')
+      return true
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể gỡ tin đăng.')
+      return false
+    } finally {
+      setProcessingId(null)
+    }
+  }
+
+  return { rooms, loading, error, notice, processingId, handleModeration, handleRemove }
 }

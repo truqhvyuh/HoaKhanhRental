@@ -23,8 +23,10 @@ Frontend:
 
 Sinh viên:
 - Tìm phòng theo từ khóa, khu vực, giá và diện tích, xem chi tiết phòng và ảnh phòng
-- Lưu phòng yêu thích, liên hệ chủ trọ và hẹn lịch xem phòng
+- Lưu phòng yêu thích, so sánh phòng đã lưu, liên hệ chủ trọ, hẹn lịch xem phòng và nhắn tin với chủ trọ
+- Xem khoảng cách tới trường, ước tính chi phí tháng đầu và đánh giá phòng
 - Xem hóa đơn, xác nhận chỉ số điện nước, theo dõi công nợ và tiền cọc
+- Thanh toán trực tuyến ở mức trình diễn mô phỏng trạng thái giao dịch
 - Nhận thông báo trong ứng dụng
 
 Chủ trọ:
@@ -32,13 +34,18 @@ Chủ trọ:
 - Xác minh hồ sơ trước khi tin hiển thị công khai
 - Ghi chỉ số điện nước, lập hóa đơn tháng, ghi nhận thanh toán
 - Quản lý tiền cọc, quyết toán khi người thuê trả phòng
-- Xem thống kê tình trạng phòng và danh sách nhắc việc
+- Xem thống kê tình trạng phòng, chi phí vận hành, lợi nhuận ước tính và danh sách nhắc việc
+- Giao khu cho quản lý kiêm kế toán, gia hạn tin đăng
+
+Quản lý:
+- Làm việc trong khu được chủ trọ giao: ghi chỉ số điện nước, lập hóa đơn, ghi nhận thanh toán
+- Theo dõi công nợ, xử lý sự cố, ghi chi phí vận hành và xem thống kê của khu
 
 Quản trị viên:
 - Kiểm duyệt tin đăng và hồ sơ chủ trọ
 - Quản trị tài khoản người dùng
 - Quản lý danh mục tiện nghi, xử lý báo cáo tin vi phạm
-- Xem thống kê toàn hệ thống
+- Xem thống kê toàn hệ thống, nhật ký đăng nhập và gỡ tin vi phạm
 
 ## Cách chạy trên máy cá nhân (Windows)
 

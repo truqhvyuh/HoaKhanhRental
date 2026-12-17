@@ -17,13 +17,16 @@ export interface AdminRoom {
 async function adminRequest<T>(
   path: string,
   token: string,
-  method: 'GET' | 'PATCH' = 'GET'
+  method: 'GET' | 'PATCH' | 'POST' = 'GET',
+  body?: unknown
 ): Promise<T> {
   const response = await fetch(`/api/v1/admin/rooms${path}`, {
     method,
     headers: {
       Authorization: `Bearer ${token}`,
+      ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
     },
+    body: body !== undefined ? JSON.stringify(body) : undefined,
   })
 
   if (!response.ok) {
@@ -63,4 +66,8 @@ export function rejectRoomApi(id: number, token: string) {
     token,
     'PATCH'
   )
+}
+
+export function removeRoomApi(id: number, token: string, reason: string) {
+  return adminRequest<AdminRoom>(`/${id}/remove`, token, 'POST', { reason })
 }

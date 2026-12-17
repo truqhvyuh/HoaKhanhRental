@@ -5,6 +5,7 @@ import { useAdminUsersPage } from '../../../controllers/modules/useModulePages'
 function roleLabel(role: string) {
   if (role === 'LANDLORD') return 'Chủ trọ'
   if (role === 'ADMIN') return 'Quản trị viên'
+  if (role === 'MANAGER') return 'Quản lý'
   return 'Sinh viên'
 }
 function actionLabel(action: string) {

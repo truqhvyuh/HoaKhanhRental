@@ -5,6 +5,9 @@ import com.hoakhanh.rental.model.dto.listing.AdminRoomResponse;
 import com.hoakhanh.rental.model.entity.account.Role;
 import com.hoakhanh.rental.model.entity.account.User;
 import com.hoakhanh.rental.model.entity.room.ModerationStatus;
+import com.hoakhanh.rental.model.entity.room.OccupancyStatus;
+import com.hoakhanh.rental.model.entity.room.VisibilityStatus;
+import java.time.OffsetDateTime;
 import com.hoakhanh.rental.model.entity.room.Room;
 import com.hoakhanh.rental.model.repository.account.UserRepository;
 import com.hoakhanh.rental.model.repository.room.RoomRepository;
@@ -92,7 +95,10 @@ public class AdminRoomService {
         requireAdmin(jwt);
 
         Room room = getPendingRoom(roomId);
+        if (room.getOccupancyStatus() != OccupancyStatus.AVAILABLE || room.getRemovedAt() != null) throw new ResponseStatusException(HttpStatus.CONFLICT, "Phòng chưa khả dụng để công khai");
         room.setModerationStatus(ModerationStatus.APPROVED);
+        room.setVisibilityStatus(VisibilityStatus.VISIBLE);
+        room.setListingExpiresAt(OffsetDateTime.now().plusDays(30));
         Room saved = roomRepository.save(room);
         notifications.notify(saved.getLandlord(), "LISTING_APPROVED",
                 "Tin đăng đã được duyệt",

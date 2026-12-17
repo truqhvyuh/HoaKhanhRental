@@ -26,6 +26,12 @@ import ContactRequestsPage from './views/pages/listing/ContactRequestsPage'
 import LandlordContactRequestsPage from './views/pages/listing/LandlordContactRequestsPage'
 import NotificationsPage from './views/pages/account/NotificationsPage'
 import BillingPage from './views/pages/billing/BillingPage'
+import ReservationsPage from './views/pages/billing/ReservationsPage'
+import RentalOperationsPage from './views/pages/billing/RentalOperationsPage'
+import MessagesPage from './views/pages/listing/MessagesPage'
+import ReviewsPage from './views/pages/listing/ReviewsPage'
+import OperatingExpensesPage from './views/pages/listing/OperatingExpensesPage'
+import AdminLoginLogsPage from './views/pages/account/AdminLoginLogsPage'
 
 function App() {
   const location = useLocation()
@@ -104,7 +110,7 @@ function App() {
       <Route path="/admin/reports" element={
         <ProtectedRoute allowedRoles={['ADMIN']}><AdminReportsPage /></ProtectedRoute>} />
       <Route path="/statistics" element={
-        <ProtectedRoute allowedRoles={['LANDLORD', 'ADMIN']}><StatisticsPage /></ProtectedRoute>} />
+        <ProtectedRoute allowedRoles={['LANDLORD', 'ADMIN', 'MANAGER']}><StatisticsPage /></ProtectedRoute>} />
       <Route path="/favorites" element={
         <ProtectedRoute><FavoritesPage /></ProtectedRoute>} />
       <Route path="/contact-requests" element={
@@ -114,7 +120,19 @@ function App() {
       <Route path="/notifications" element={
         <ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/billing" element={
-        <ProtectedRoute><BillingPage /></ProtectedRoute>} />
+        <ProtectedRoute allowedRoles={['STUDENT', 'LANDLORD', 'ADMIN', 'MANAGER']}><BillingPage /></ProtectedRoute>} />
+      <Route path="/reservations" element={
+        <ProtectedRoute><ReservationsPage /></ProtectedRoute>} />
+      <Route path="/rental-operations" element={
+        <ProtectedRoute allowedRoles={['STUDENT', 'LANDLORD', 'ADMIN', 'MANAGER']}><RentalOperationsPage /></ProtectedRoute>} />
+      <Route path="/messages" element={
+        <ProtectedRoute><MessagesPage /></ProtectedRoute>} />
+      <Route path="/reviews" element={
+        <ProtectedRoute allowedRoles={['STUDENT']}><ReviewsPage /></ProtectedRoute>} />
+      <Route path="/operating-expenses" element={
+        <ProtectedRoute allowedRoles={['LANDLORD', 'MANAGER', 'ADMIN']}><OperatingExpensesPage /></ProtectedRoute>} />
+      <Route path="/admin/login-logs" element={
+        <ProtectedRoute allowedRoles={['ADMIN']}><AdminLoginLogsPage /></ProtectedRoute>} />
 
       <Route
         path="/login"

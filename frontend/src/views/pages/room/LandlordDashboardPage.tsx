@@ -13,7 +13,17 @@ function moderation(status: string) {
 function occupancy(status: string) {
   if (status === 'AVAILABLE') return { label: 'Còn phòng', cls: 'status' }
   if (status === 'RENTED') return { label: 'Đã cho thuê', cls: 'status neutral' }
+  if (status === 'MAINTENANCE') return { label: 'Đang bảo trì', cls: 'status pending' }
   return { label: status, cls: 'status neutral' }
+}
+function expiryLabel(value?: string | null) {
+  if (!value) return null
+  const date = new Date(value)
+  const days = Math.ceil((date.getTime() - Date.now()) / 86400000)
+  const text = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'medium' }).format(date)
+  if (days < 0) return { text: `Tin đã hết hạn ${text}`, soon: true, expired: true }
+  if (days <= 3) return { text: `Sắp hết hạn: ${text}`, soon: true, expired: false }
+  return { text: `Hạn tin: ${text}`, soon: false, expired: false }
 }
 
 function RoomThumb({ roomId }: { roomId: number }) {
@@ -28,7 +38,7 @@ function RoomThumb({ roomId }: { roomId: number }) {
 }
 
 function LandlordDashboardPage() {
-  const { user, rooms, loading, error } = useLandlordDashboardController()
+  const { user, rooms, loading, error, notice, renewingId, renew } = useLandlordDashboardController()
   if (!user) return null
   return (
     <WorkspaceShell>
@@ -44,6 +54,7 @@ function LandlordDashboardPage() {
           <h2>Danh sách phòng đã đăng</h2>
           <span className="tiny muted">{rooms.length} phòng</span>
         </div>
+        {notice && <div className="alert success" role="status">{notice}</div>}
         {loading && <p className="loading-note">Đang tải danh sách phòng...</p>}
         {error && <div className="alert error" role="alert">{error}</div>}
         {!loading && !error && rooms.length === 0 && (
@@ -60,13 +71,14 @@ function LandlordDashboardPage() {
               <thead>
                 <tr>
                   <th>Phòng trọ</th><th>Giá thuê/tháng</th><th>Diện tích</th>
-                  <th>Kiểm duyệt</th><th>Tình trạng</th><th></th>
+                  <th>Kiểm duyệt</th><th>Tình trạng</th><th>Hạn tin</th><th></th>
                 </tr>
               </thead>
               <tbody>
                 {rooms.map((room) => {
                   const mod = moderation(room.moderationStatus)
                   const occ = occupancy(room.occupancyStatus)
+                  const expiry = expiryLabel(room.listingExpiresAt)
                   return (
                     <tr key={room.id}>
                       <td>
@@ -85,6 +97,25 @@ function LandlordDashboardPage() {
                         <span className={occ.cls}>{occ.label}</span>
                         <br />
                         <span className="muted">{room.visibilityStatus === 'VISIBLE' ? 'Đang hiển thị' : 'Đã ẩn'}</span>
+                      </td>
+                      <td>
+                        {expiry ? (
+                          <>
+                            <span className={expiry.soon ? 'status pending' : 'status neutral'}>
+                              {expiry.expired ? 'Đã hết hạn' : expiry.soon ? 'Sắp hết hạn' : 'Còn hạn'}
+                            </span>
+                            <br />
+                            <span className="muted">{expiry.text}</span>
+                          </>
+                        ) : (
+                          <span className="muted">Chưa có hạn tin</span>
+                        )}
+                        <br />
+                        <button type="button" className="btn small secondary"
+                          disabled={renewingId !== null}
+                          onClick={() => void renew(room.id)}>
+                          {renewingId === room.id ? 'Đang gia hạn...' : 'Gia hạn tin'}
+                        </button>
                       </td>
                       <td>
                         <Link to={`/landlord/rooms/${room.id}`} className="arrow-link">

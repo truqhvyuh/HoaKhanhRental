@@ -20,6 +20,11 @@ function SiteHeader() {
               Quản lý phòng
             </NavLink>
           )}
+          {user?.role === 'MANAGER' && (
+            <NavLink to="/billing" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
+              Quản lý
+            </NavLink>
+          )}
           {user?.role === 'ADMIN' && (
             <NavLink to="/admin" className={({ isActive }) => 'nav-link' + (isActive ? ' active' : '')}>
               Kiểm duyệt

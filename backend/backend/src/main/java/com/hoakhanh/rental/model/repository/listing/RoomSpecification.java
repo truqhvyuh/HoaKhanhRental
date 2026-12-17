@@ -8,11 +8,42 @@ import com.hoakhanh.rental.model.entity.room.Room;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
+import java.text.Normalizer;
 import java.util.Locale;
 
 public class RoomSpecification {
 
     private RoomSpecification() {
+    }
+
+    // Bang bo dau tieng Viet dung cho ham translate cua PostgreSQL,
+    // de tim kiem khong phan biet dau: go co dau hay khong dau deu khop.
+    private static final String ACCENTED =
+            "àáảãạăằắẳẵặâầấẩẫậèéẻẽẹêềếểễệìíỉĩịòóỏõọôồốổỗộơờớởỡợùúủũụưừứửữựỳýỷỹỵđ";
+    private static final String UNACCENTED =
+            "aaaaaaaaaaaaaaaaaeeeeeeeeeeeiiiiiooooooooooooooooouuuuuuuuuuuyyyyyd";
+
+    private static String stripAccents(String value) {
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replace('đ', 'd')
+                .replace('Đ', 'D');
+        return normalized.toLowerCase(Locale.ROOT).trim();
+    }
+
+    private static String likePattern(String value) {
+        String escaped = stripAccents(value)
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+
+    private static jakarta.persistence.criteria.Expression<String> unaccentedLower(
+            jakarta.persistence.criteria.CriteriaBuilder cb,
+            jakarta.persistence.criteria.Path<String> field) {
+        return cb.function("translate", String.class,
+                cb.lower(field), cb.literal(ACCENTED), cb.literal(UNACCENTED));
     }
 
     public static Specification<Room> search(
@@ -45,14 +76,13 @@ public class RoomSpecification {
 
             // Tim theo tu khoa
             if (keyword != null && !keyword.isBlank()) {
-                String pattern = "%" +
-                        keyword.trim().toLowerCase(Locale.ROOT) +
-                        "%";
+                String pattern = likePattern(keyword);
 
                 var keywordCondition = cb.or(
-                        cb.like(cb.lower(root.get("title")), pattern),
-                        cb.like(cb.lower(root.get("description")), pattern),
-                        cb.like(cb.lower(root.get("address")), pattern)
+                        cb.like(unaccentedLower(cb, root.get("title")), pattern, '\\'),
+                        cb.like(unaccentedLower(cb, root.get("description")), pattern, '\\'),
+                        cb.like(unaccentedLower(cb, root.get("address")), pattern, '\\'),
+                        cb.like(unaccentedLower(cb, root.get("areaName")), pattern, '\\')
                 );
 
                 conditions = cb.and(
@@ -61,13 +91,11 @@ public class RoomSpecification {
 
             // Loc theo khu vuc
             if (area != null && !area.isBlank()) {
-                String pattern = "%" +
-                        area.trim().toLowerCase(Locale.ROOT) +
-                        "%";
+                String pattern = likePattern(area);
 
                 conditions = cb.and(conditions,
-                        cb.like(cb.lower(root.get("areaName")),
-                                pattern));
+                        cb.like(unaccentedLower(cb, root.get("areaName")),
+                                pattern, '\\'));
             }
 
             // Loc gia
