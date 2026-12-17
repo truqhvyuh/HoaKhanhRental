@@ -23,14 +23,7 @@ public final class EngagementDtos {
             OffsetDateTime preferredTime
     ) {}
 
-    public record ContactHandleRequest(
-            @NotBlank String status,
-            OffsetDateTime preferredTime
-    ) {}
-
-    public record ContactRescheduleRequest(
-            OffsetDateTime preferredTime
-    ) {}
+    public record ContactHandleRequest(@NotBlank String status) {}
 
     public record ContactItem(
             Long id, Long roomId, String roomTitle,

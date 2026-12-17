@@ -9,7 +9,6 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
-import java.time.OffsetDateTime;
 
 /** ENT-12: Luot thue (qua trinh o thuc te). */
 @Entity
@@ -58,17 +57,4 @@ public class Tenancy extends BaseEntity {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private TenancyStatus status = TenancyStatus.ACTIVE;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "handover_status", nullable = false, length = 24)
-    private HandoverStatus handoverStatus = HandoverStatus.SCHEDULED;
-
-    @Column(name = "handover_ready_at")
-    private OffsetDateTime handoverReadyAt;
-
-    @Column(name = "handover_confirmed_at")
-    private OffsetDateTime handoverConfirmedAt;
-
-    @Column(name = "handover_note", columnDefinition = "TEXT")
-    private String handoverNote;
 }

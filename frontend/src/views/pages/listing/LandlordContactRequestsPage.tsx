@@ -1,4 +1,3 @@
-import { useState } from 'react'
 import WorkspaceShell from '../../components/layout/WorkspaceShell'
 import Icon from '../../components/Icon'
 import {
@@ -8,8 +7,6 @@ import {
 function LandlordContactRequestsPage() {
   const { items, loading, error, notice, handle } =
     useLandlordContactRequestsPage()
-  const [reschedulingId, setReschedulingId] = useState<number | null>(null)
-  const [preferredTime, setPreferredTime] = useState('')
   const pending = items.filter((i) => i.status === 'PENDING').length
   return (
     <WorkspaceShell>
@@ -53,47 +50,14 @@ function LandlordContactRequestsPage() {
                 <span><Icon name="clock" /> Hẹn xem: {formatDateTime(item.preferredTime)}</span>
                 <span>Gửi lúc {formatDateTime(item.createdAt)}</span>
               </div>
-              {!['CANCELLED', 'RESOLVED'].includes(item.status) && (
+              {item.status !== 'RESOLVED' && (
                 <div className="row">
-                  {['PENDING', 'RESCHEDULED', 'CONTACTED'].includes(item.status) && (
+                  {item.status === 'PENDING' && (
                     <button type="button" className="btn small"
-                      onClick={() => void handle(item.id, 'ACCEPTED')}>
-                      <Icon name="check" /> Xác nhận lịch
+                      onClick={() => void handle(item.id, 'CONTACTED')}>
+                      <Icon name="check" /> Đã liên hệ
                     </button>
                   )}
-                  {reschedulingId === item.id ? (
-                    <div className="row">
-                      <div className="field">
-                        <label htmlFor={`landlord-reschedule-${item.id}`}>Thời gian mới</label>
-                        <input id={`landlord-reschedule-${item.id}`}
-                          type="datetime-local" required value={preferredTime}
-                          onChange={(e) => setPreferredTime(e.target.value)} />
-                      </div>
-                      <button type="button" className="btn small"
-                        onClick={() => {
-                          void handle(item.id, 'RESCHEDULED', preferredTime)
-                            .then(() => { setReschedulingId(null); setPreferredTime('') })
-                        }}>
-                        Gửi lịch mới
-                      </button>
-                      <button type="button" className="btn secondary small"
-                        onClick={() => { setReschedulingId(null); setPreferredTime('') }}>
-                        Hủy
-                      </button>
-                    </div>
-                  ) : (
-                    <button type="button" className="btn secondary small"
-                      onClick={() => {
-                        setReschedulingId(item.id)
-                        setPreferredTime(item.preferredTime?.slice(0, 16) ?? '')
-                      }}>
-                      Đổi lịch
-                    </button>
-                  )}
-                  <button type="button" className="btn danger small"
-                    onClick={() => void handle(item.id, 'CANCELLED')}>
-                    Hủy lịch
-                  </button>
                   <button type="button" className="btn secondary small"
                     onClick={() => void handle(item.id, 'RESOLVED')}>
                     Đánh dấu đã xử lý

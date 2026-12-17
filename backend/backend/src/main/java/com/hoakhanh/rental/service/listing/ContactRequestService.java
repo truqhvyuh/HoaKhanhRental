@@ -17,7 +17,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import java.util.Set;
 
 @Service
 public class ContactRequestService {
@@ -71,9 +70,6 @@ public class ContactRequestService {
         c.setRoom(room);
         c.setSender(sender);
         c.setMessage(request.message().trim());
-        if (request.preferredTime() != null) {
-            validateFutureTime(request.preferredTime());
-        }
         c.setPreferredTime(request.preferredTime());
         c.setStatus("PENDING");
         ContactRequest saved = repository.save(c);
@@ -112,139 +108,20 @@ public class ContactRequestService {
         }
         String status = request.status() == null
                 ? "" : request.status().trim().toUpperCase();
-        if (!status.equals("CONTACTED")
-                && !status.equals("ACCEPTED")
-                && !status.equals("RESCHEDULED")
-                && !status.equals("CANCELLED")
-                && !status.equals("RESOLVED")) {
+        if (!status.equals("CONTACTED") && !status.equals("RESOLVED")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                     "Trạng thái xử lý không hợp lệ");
-        }
-        if (Set.of("CANCELLED", "RESOLVED").contains(c.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Yêu cầu xem phòng đã kết thúc");
-        }
-        if (status.equals("ACCEPTED") && c.getPreferredTime() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Yêu cầu chưa có thời gian xem phòng");
-        }
-        if (status.equals("RESCHEDULED")) {
-            if (request.preferredTime() == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Vui lòng chọn thời gian xem phòng mới");
-            }
-            validateFutureTime(request.preferredTime());
-            c.setPreferredTime(request.preferredTime());
         }
         c.setStatus(status);
         c.setHandledAt(OffsetDateTime.now());
         ContactRequest saved = repository.save(c);
-        String label;
-        if (status.equals("ACCEPTED")) {
-            label = "đã xác nhận lịch xem phòng";
-        } else if (status.equals("RESCHEDULED")) {
-            label = "đề xuất đổi lịch xem phòng";
-        } else if (status.equals("CANCELLED")) {
-            label = "đã hủy lịch xem phòng";
-        } else if (status.equals("CONTACTED")) {
-            label = "đã liên hệ với bạn";
-        } else {
-            label = "đã xử lý yêu cầu của bạn";
-        }
+        String label = status.equals("CONTACTED")
+                ? "đã liên hệ với bạn" : "đã xử lý yêu cầu của bạn";
         notifications.notify(c.getSender(), "CONTACT_HANDLED",
                 "Yêu cầu liên hệ đã được phản hồi",
                 "Chủ trọ " + label + " về phòng \""
                         + c.getRoom().getTitle() + "\".",
                 "/contact-requests");
         return toItem(saved);
-    }
-
-    @Transactional
-    public EngagementDtos.ContactItem rescheduleByStudent(
-            Long id, EngagementDtos.ContactRescheduleRequest request, Jwt jwt) {
-        User student = currentUser.requireUser(jwt);
-        ContactRequest c = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu liên hệ"));
-        if (!c.getSender().getId().equals(student.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Yêu cầu này thuộc về tài khoản khác");
-        }
-        if (Set.of("CANCELLED", "RESOLVED").contains(c.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Yêu cầu xem phòng đã kết thúc");
-        }
-        if (request.preferredTime() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Vui lòng chọn thời gian xem phòng mới");
-        }
-        validateFutureTime(request.preferredTime());
-        c.setPreferredTime(request.preferredTime());
-        c.setStatus("PENDING");
-        c.setHandledAt(null);
-        ContactRequest saved = repository.save(c);
-        notifications.notify(c.getLandlord(), "CONTACT_RESCHEDULED",
-                "Người thuê đề xuất đổi lịch xem phòng",
-                student.getFullName() + " đề xuất đổi lịch xem phòng tại \""
-                        + c.getRoom().getTitle() + "\".",
-                "/landlord/contact-requests");
-        return toItem(saved);
-    }
-
-    @Transactional
-    public EngagementDtos.ContactItem cancelByStudent(Long id, Jwt jwt) {
-        User student = currentUser.requireUser(jwt);
-        ContactRequest c = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu liên hệ"));
-        if (!c.getSender().getId().equals(student.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Yêu cầu này thuộc về tài khoản khác");
-        }
-        if (Set.of("CANCELLED", "RESOLVED").contains(c.getStatus())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Yêu cầu xem phòng đã kết thúc");
-        }
-        c.setStatus("CANCELLED");
-        c.setHandledAt(OffsetDateTime.now());
-        ContactRequest saved = repository.save(c);
-        notifications.notify(c.getLandlord(), "CONTACT_CANCELLED",
-                "Yêu cầu xem phòng đã bị hủy",
-                student.getFullName() + " đã hủy yêu cầu xem phòng tại \""
-                        + c.getRoom().getTitle() + "\".",
-                "/landlord/contact-requests");
-        return toItem(saved);
-    }
-
-    @Transactional
-    public EngagementDtos.ContactItem acceptByStudent(Long id, Jwt jwt) {
-        User student = currentUser.requireUser(jwt);
-        ContactRequest c = repository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Không tìm thấy yêu cầu liên hệ"));
-        if (!c.getSender().getId().equals(student.getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,
-                    "Yêu cầu này thuộc về tài khoản khác");
-        }
-        if (!c.getStatus().equals("RESCHEDULED")) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT,
-                    "Chỉ có thể xác nhận khi chủ trọ đã đề xuất đổi lịch");
-        }
-        c.setStatus("ACCEPTED");
-        c.setHandledAt(OffsetDateTime.now());
-        ContactRequest saved = repository.save(c);
-        notifications.notify(c.getLandlord(), "CONTACT_ACCEPTED",
-                "Người thuê đã xác nhận lịch xem phòng",
-                student.getFullName() + " đã xác nhận lịch xem phòng tại \""
-                        + c.getRoom().getTitle() + "\".",
-                "/landlord/contact-requests");
-        return toItem(saved);
-    }
-
-    private void validateFutureTime(OffsetDateTime preferredTime) {
-        if (preferredTime.isBefore(OffsetDateTime.now())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                    "Thời gian xem phòng phải ở tương lai");
-        }
     }
 }

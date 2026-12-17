@@ -26,8 +26,6 @@ import ContactRequestsPage from './views/pages/listing/ContactRequestsPage'
 import LandlordContactRequestsPage from './views/pages/listing/LandlordContactRequestsPage'
 import NotificationsPage from './views/pages/account/NotificationsPage'
 import BillingPage from './views/pages/billing/BillingPage'
-import ReservationsPage from './views/pages/billing/ReservationsPage'
-import RentalOperationsPage from './views/pages/billing/RentalOperationsPage'
 
 function App() {
   const location = useLocation()
@@ -117,10 +115,6 @@ function App() {
         <ProtectedRoute><NotificationsPage /></ProtectedRoute>} />
       <Route path="/billing" element={
         <ProtectedRoute><BillingPage /></ProtectedRoute>} />
-      <Route path="/reservations" element={
-        <ProtectedRoute><ReservationsPage /></ProtectedRoute>} />
-      <Route path="/rental-operations" element={
-        <ProtectedRoute><RentalOperationsPage /></ProtectedRoute>} />
 
       <Route
         path="/login"
